@@ -40,6 +40,7 @@ data class ConsoleLayout(
     val select: Rect,
     val start: Rect,
     val menu: Rect,
+    val rewind: Rect,
     val fast: Rect,
     val speakers: List<Rect>,
     val hingeY: Float?,
@@ -110,7 +111,8 @@ data class ConsoleLayout(
                 select = centered(w / 2 - 47 * u, centerY + 134 * u, 88 * u, 58 * u),
                 start = centered(w / 2 + 47 * u, centerY + 134 * u, 88 * u, 58 * u),
                 menu = square(46 * u, bottomY, 48 * u),
-                fast = square(104 * u, bottomY, 48 * u),
+                rewind = square(102 * u, bottomY, 48 * u),
+                fast = square(158 * u, bottomY, 48 * u),
                 speakers = listOf(centered(w - 62 * u, h - 62 * u, 76 * u, 64 * u)),
                 hingeY = null,
             )
@@ -143,8 +145,9 @@ data class ConsoleLayout(
                 right = Rect(w - 172 * u, shoulderY, w - 22 * u, shoulderY + 46 * u),
                 select = centered(w / 2 - 58 * u, centerY + 48 * u, 98 * u, 62 * u),
                 start = centered(w / 2 + 58 * u, centerY + 48 * u, 98 * u, 62 * u),
-                menu = square(w / 2 - 58 * u, centerY - 38 * u, 54 * u),
-                fast = square(w / 2 + 58 * u, centerY - 38 * u, 54 * u),
+                menu = square(w / 2, centerY - 38 * u, 54 * u),
+                rewind = square(w / 2 - 64 * u, centerY - 38 * u, 54 * u),
+                fast = square(w / 2 + 64 * u, centerY - 38 * u, 54 * u),
                 speakers = emptyList(),
                 hingeY = null,
             )
@@ -178,8 +181,9 @@ data class ConsoleLayout(
                 right = Rect(w - 190 * u, shoulderY, w - 22 * u, shoulderY + 46 * u),
                 select = centered(w / 2 - 62 * u, centerY + 54 * u, 104 * u, 62 * u),
                 start = centered(w / 2 + 62 * u, centerY + 54 * u, 104 * u, 62 * u),
-                menu = square(w / 2 - 62 * u, centerY - 36 * u, 54 * u),
-                fast = square(w / 2 + 62 * u, centerY - 36 * u, 54 * u),
+                menu = square(w / 2, centerY - 36 * u, 54 * u),
+                rewind = square(w / 2 - 70 * u, centerY - 36 * u, 54 * u),
+                fast = square(w / 2 + 70 * u, centerY - 36 * u, 54 * u),
                 speakers =
                     listOf(
                         centered(speakerX, hinge * 0.52f, 74 * u, 92 * u),
@@ -218,8 +222,9 @@ data class ConsoleLayout(
                 right = Rect(rightX - shoulderHalf, 14 * u, rightX + shoulderHalf, 60 * u),
                 select = centered(leftX - 28 * u, bottomY, 84 * u, 58 * u),
                 menu = square(leftX + 46 * u, bottomY, 48 * u),
-                fast = square(rightX - 46 * u, bottomY, 48 * u),
-                start = centered(rightX + 28 * u, bottomY, 84 * u, 58 * u),
+                rewind = square(rightX - 61 * u, bottomY, 42 * u),
+                fast = square(rightX - 18 * u, bottomY, 42 * u),
+                start = centered(rightX + 40 * u, bottomY, 72 * u, 58 * u),
                 speakers = emptyList(),
                 hingeY = null,
             )

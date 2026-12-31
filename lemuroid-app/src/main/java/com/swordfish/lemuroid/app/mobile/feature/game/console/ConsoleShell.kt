@@ -20,28 +20,37 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.em
+import com.swordfish.lemuroid.app.mobile.feature.look.Look
 
+/** The colors of the console the player chose. Reading them while drawing is enough to follow a change. */
 object ConsoleColors {
-    val ShellLight = Color(0xFF8076D6)
-    val Shell = Color(0xFF6156B8)
-    val ShellDark = Color(0xFF453B93)
-    val Engraved = Color(0xFF2E2670)
-    val Groove = Color(0xFF372E7E)
-    val Highlight = Color(0xFFA9A1F0)
+    val ShellLight get() = Look.shell.light
+    val Shell get() = Look.shell.shell
+    val ShellDark get() = Look.shell.dark
+    val Engraved get() = Look.shell.engraved
+    val Groove get() = Look.shell.groove
+    val Highlight get() = Look.shell.highlight
+    val Label get() = Look.shell.label
+    val KeyLight get() = Look.shell.keyLight
+    val Key get() = Look.shell.key
+    val KeyDark get() = Look.shell.keyDark
+    val KeyText get() = Look.shell.keyText
+
+    /** Text on top of the shell itself. */
+    val OnShell get() = if (Look.shell.shell.luminance() > 0.4f) Color(0xFF23232E) else Color.White
+
     val Lens = Color(0xFF14121C)
     val LensEdge = Color(0xFF2B2838)
     val LensText = Color(0xFF8E88B8)
-    val KeyLight = Color(0xFFE9E6F3)
-    val Key = Color(0xFFCBC6DC)
-    val KeyDark = Color(0xFFA49DBD)
-    val KeyText = Color(0xFF6A6290)
     val LedOn = Color(0xFF6BF28A)
     val LedFast = Color(0xFFFFB84D)
+    val LedRewind = Color(0xFF6CC8FF)
     val LedOff = Color(0xFF4A2530)
 }
 

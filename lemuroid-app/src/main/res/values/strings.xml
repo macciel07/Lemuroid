@@ -279,4 +279,35 @@
     <string name="library_last_played">Last played</string>
     <string name="library_view_stage">One game at a time</string>
     <string name="library_view_shelf">All covers</string>
+
+    <string name="shell_indigo">Indigo</string>
+    <string name="shell_arctic">Arctic</string>
+    <string name="shell_onyx">Onyx</string>
+    <string name="shell_silver">Silver</string>
+    <string name="shell_emerald">Emerald</string>
+    <string name="shell_ocean">Ocean</string>
+    <string name="shell_rose">Rose</string>
+    <string name="shell_sunset">Sunset</string>
+    <string name="console_rewind">Rewind</string>
+    <string name="look_title">Console look</string>
+    <string name="look_shell">Shell color</string>
+    <string name="look_colors">Picture colors</string>
+    <string name="look_colors_vivid">Vivid</string>
+    <string name="look_colors_vivid_description">Untouched, exactly as the game sends them</string>
+    <string name="look_colors_backlit">Backlit</string>
+    <string name="look_colors_backlit_description">A gentle touch, like the bright screen of the last SP</string>
+    <string name="look_colors_classic">Classic</string>
+    <string name="look_colors_classic_description">Soft and faded, like the first model</string>
+    <string name="backup_title">Save backup</string>
+    <string name="backup_description">Every time you leave a game, all saves go to a zip in Download/Indigo. The last 7 days are kept, even if you uninstall the app.</string>
+    <string name="backup_last">Last backup: %1$s</string>
+    <string name="backup_never">No backup yet</string>
+    <string name="backup_now">Back up now</string>
+    <string name="backup_restore">Restore from a file</string>
+    <string name="backup_done">Backup saved</string>
+    <string name="backup_nothing">There are no saves yet</string>
+    <string name="backup_failed">The backup could not be saved</string>
+    <string name="backup_restored">Saves restored: %1$d</string>
+    <string name="backup_restore_empty">This file has no saves from this app</string>
+    <string name="backup_restore_failed">This file could not be read</string>
 </resources>

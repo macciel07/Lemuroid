@@ -205,4 +205,35 @@
     <string name="library_last_played">Jogado pela última vez</string>
     <string name="library_view_stage">Um jogo por vez</string>
     <string name="library_view_shelf">Todas as capas</string>
+
+    <string name="shell_indigo">Índigo</string>
+    <string name="shell_arctic">Ártico</string>
+    <string name="shell_onyx">Ônix</string>
+    <string name="shell_silver">Prata</string>
+    <string name="shell_emerald">Esmeralda</string>
+    <string name="shell_ocean">Oceano</string>
+    <string name="shell_rose">Rosa</string>
+    <string name="shell_sunset">Pôr do sol</string>
+    <string name="console_rewind">Voltar no tempo</string>
+    <string name="look_title">Visual do console</string>
+    <string name="look_shell">Cor da carcaça</string>
+    <string name="look_colors">Cores da imagem</string>
+    <string name="look_colors_vivid">Vivas</string>
+    <string name="look_colors_vivid_description">Sem filtro, como o jogo manda</string>
+    <string name="look_colors_backlit">Tela iluminada</string>
+    <string name="look_colors_backlit_description">Um toque leve, como a tela clara do último SP</string>
+    <string name="look_colors_classic">Clássicas</string>
+    <string name="look_colors_classic_description">Suaves e lavadas, como no primeiro modelo</string>
+    <string name="backup_title">Backup dos saves</string>
+    <string name="backup_description">Sempre que você sai de um jogo, todos os saves vão para um zip em Download/Indigo. Ficam os últimos 7 dias, mesmo se você desinstalar o app.</string>
+    <string name="backup_last">Último backup: %1$s</string>
+    <string name="backup_never">Nenhum backup ainda</string>
+    <string name="backup_now">Fazer backup agora</string>
+    <string name="backup_restore">Restaurar de um arquivo</string>
+    <string name="backup_done">Backup salvo</string>
+    <string name="backup_nothing">Ainda não há saves</string>
+    <string name="backup_failed">Não foi possível salvar o backup</string>
+    <string name="backup_restored">Saves restaurados: %1$d</string>
+    <string name="backup_restore_empty">Este arquivo não tem saves deste app</string>
+    <string name="backup_restore_failed">Não foi possível ler este arquivo</string>
 </resources>

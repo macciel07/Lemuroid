@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -39,12 +40,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.em
+import com.swordfish.lemuroid.R
 import com.swordfish.touchinput.radial.layouts.shared.ComposeTouchLayouts
 import gg.padkit.PadKitScope
 import gg.padkit.controls.ControlButton
@@ -56,6 +59,10 @@ import kotlin.math.roundToInt
 
 private val KEY_A = Id.Key(KeyEvent.KEYCODE_BUTTON_A)
 private val KEY_B = Id.Key(KeyEvent.KEYCODE_BUTTON_B)
+
+/** Not a console button: held down, it runs the game backwards. */
+val KEY_REWIND = Id.Key(KeyEvent.KEYCODE_MEDIA_REWIND)
+
 private val FACE_KEYS = persistentListOf(KEY_A, KEY_B)
 
 @Composable
@@ -105,8 +112,14 @@ fun PadKitScope.ConsoleControls(
         background = {},
         foreground = { SmallKey(it, u, "START") },
     )
-    SystemKey(layout.menu, u, Icons.Default.Menu, "Menu", active = false, onClick = onMenu)
-    SystemKey(layout.fast, u, Icons.Default.FastForward, "Acelerar", active = fastForward, onClick = onFastForward)
+    SystemKey(layout.menu, u, Icons.Default.Menu, stringResource(R.string.game_menu_title), active = false, onClick = onMenu)
+    ControlButton(
+        modifier = Modifier.place(layout.rewind),
+        id = KEY_REWIND,
+        background = {},
+        foreground = { RewindKey(it, u) },
+    )
+    SystemKey(layout.fast, u, Icons.Default.FastForward, stringResource(R.string.game_menu_fast_forward), active = fastForward, onClick = onFastForward)
 }
 
 @Composable
@@ -356,7 +369,7 @@ private fun SmallKey(
                     textMeasurer.measure(
                         label,
                         TextStyle(
-                            color = ConsoleColors.Highlight,
+                            color = ConsoleColors.Label,
                             fontSize = (9.5f * u).toSp(),
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.12.em,
@@ -391,6 +404,36 @@ private fun SmallKey(
 }
 
 @Composable
+private fun RewindKey(
+    pressed: State<Boolean>,
+    u: Float,
+) {
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .drawBehind { drawSystemKey(pressed.value, u) },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Default.FastRewind,
+            contentDescription = stringResource(R.string.console_rewind),
+            modifier = Modifier.fillMaxSize(0.44f),
+            tint = if (pressed.value) ConsoleColors.LedRewind else ConsoleColors.Highlight,
+        )
+    }
+}
+
+private fun DrawScope.drawSystemKey(
+    pressed: Boolean,
+    u: Float,
+) {
+    val radius = size.minDimension / 2 - 4 * u
+    drawCircle(ConsoleColors.Highlight.copy(alpha = 0.4f), radius, center + Offset(0f, 1.5f * u))
+    drawCircle(if (pressed) ConsoleColors.Engraved else ConsoleColors.Groove, radius)
+}
+
+@Composable
 private fun SystemKey(
     area: Rect,
     u: Float,
@@ -411,11 +454,7 @@ private fun SystemKey(
                 .clickable(interactionSource, indication = null) {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onClick()
-                }.drawBehind {
-                    val radius = size.minDimension / 2 - 4 * u
-                    drawCircle(ConsoleColors.Highlight.copy(alpha = 0.4f), radius, center + Offset(0f, 1.5f * u))
-                    drawCircle(if (pressed) ConsoleColors.Engraved else ConsoleColors.Groove, radius)
-                },
+                }.drawBehind { drawSystemKey(pressed, u) },
         contentAlignment = Alignment.Center,
     ) {
         Icon(

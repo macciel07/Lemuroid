@@ -392,7 +392,7 @@ private fun GameInfo(
                         .padding(start = 20.dp, end = 26.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = ConsoleColors.ShellDark)
+                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = ConsoleColors.KeyText)
                 Text(
                     text =
                         stringResource(
@@ -401,7 +401,7 @@ private fun GameInfo(
                     modifier = Modifier.padding(start = 8.dp),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = ConsoleColors.ShellDark,
+                    color = ConsoleColors.KeyText,
                 )
             }
             GlassButton(

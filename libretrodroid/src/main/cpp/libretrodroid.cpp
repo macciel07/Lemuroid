@@ -273,6 +273,8 @@ void LibretroDroid::create(
     this->immersiveModeConfig = immersiveModeConfig.value_or(ImmersiveMode::Config{});
     audioEnabled = true;
     frameSpeed = 1;
+    rewinding = false;
+    rewindBuffer.setEnabled(false);
 
     initializeCore(soFilePath, variables);
 
@@ -482,8 +484,23 @@ bool LibretroDroid::step() {
 
     {
         SharedContext::Scope context(sharedContext.get(), SharedContext::Target::Core);
-        for (size_t i = 0; i < frames * frameSpeed; i++) {
-            core->retro_run();
+        if (rewinding) {
+            bool moved = false;
+            for (size_t i = 0; i < frames; i++) {
+                moved = rewindBuffer.stepBack([this](const void* data, size_t size) {
+                    return core->retro_unserialize(data, size);
+                }) || moved;
+            }
+            // A loaded state has no picture of its own, one frame draws it. At the end of the past we just hold.
+            if (moved) core->retro_run();
+        } else {
+            for (size_t i = 0; i < frames * frameSpeed; i++) {
+                core->retro_run();
+            }
+            rewindBuffer.capture(
+                [this]() { return core->retro_serialize_size(); },
+                [this](void* data, size_t size) { return core->retro_serialize(data, size); }
+            );
         }
     }
 
@@ -541,6 +558,14 @@ void LibretroDroid::setFrameSpeed(unsigned int speed) {
     updateAudioSampleRateMultiplier();
 }
 
+void LibretroDroid::setRewindEnabled(bool enabled) {
+    rewindBuffer.setEnabled(enabled);
+}
+
+void LibretroDroid::setRewinding(bool value) {
+    rewinding = value;
+}
+
 void LibretroDroid::setAudioEnabled(bool enabled) {
     audioEnabled = enabled;
 }
@@ -567,7 +592,7 @@ void LibretroDroid::handleVideoRefresh(
 }
 
 size_t LibretroDroid::handleAudioCallback(const int16_t *data, size_t frames) {
-    if (audio && audioEnabled) {
+    if (audio && audioEnabled && !rewinding) {
         audio->write(data, frames);
     }
     return frames;

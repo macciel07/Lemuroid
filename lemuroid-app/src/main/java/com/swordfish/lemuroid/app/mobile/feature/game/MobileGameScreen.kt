@@ -26,6 +26,7 @@ import com.swordfish.lemuroid.app.mobile.feature.game.console.ConsoleControls
 import com.swordfish.lemuroid.app.mobile.feature.game.console.ConsoleLayout
 import com.swordfish.lemuroid.app.mobile.feature.game.console.ConsoleLed
 import com.swordfish.lemuroid.app.mobile.feature.game.console.ConsoleShell
+import com.swordfish.lemuroid.app.mobile.feature.look.Look
 import com.swordfish.lemuroid.app.shared.game.BaseGameScreenViewModel
 import com.swordfish.lemuroid.app.shared.game.GameSurface
 import com.swordfish.lemuroid.app.shared.settings.HapticFeedbackMode
@@ -37,7 +38,7 @@ import gg.padkit.config.HapticFeedbackType
 import gg.padkit.inputstate.InputState
 import kotlinx.coroutines.delay
 
-private const val SPEED_POLL_MILLIS = 300L
+private const val SPEED_POLL_MILLIS = 100L
 
 @Composable
 fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
@@ -61,6 +62,10 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
         val gameArea = if (touchControlsVisible) layout.game else ConsoleLayout.fullScreenGame(window)
         LaunchedEffect(gameArea, window) {
             LibretroDroidSession.viewport = gameArea.toViewport(window)
+        }
+
+        LaunchedEffect(Look.colors) {
+            LibretroDroidSession.colorProfile = Look.colors
         }
 
         val tiltConfiguration =
@@ -97,11 +102,13 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             if (touchControlsVisible) {
                 val running = gameState.session == SessionState.Ready
                 var fastForward by remember { mutableStateOf(false) }
+                var rewinding by remember { mutableStateOf(false) }
 
                 // The speed can also be changed from the menu or from a gamepad shortcut.
                 LaunchedEffect(Unit) {
                     while (true) {
                         fastForward = LibretroDroidSession.frameSpeed > 1
+                        rewinding = LibretroDroidSession.rewinding
                         delay(SPEED_POLL_MILLIS)
                     }
                 }
@@ -111,6 +118,7 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                         targetValue =
                             when {
                                 !running -> ConsoleColors.LedOff
+                                rewinding -> ConsoleColors.LedRewind
                                 fastForward -> ConsoleColors.LedFast
                                 else -> ConsoleColors.LedOn
                             },

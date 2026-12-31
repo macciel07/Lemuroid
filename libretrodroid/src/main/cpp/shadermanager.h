@@ -95,7 +95,14 @@ private:
     );
 
 public:
+    /** Key of Config::params: 1 is a backlit SP, 2 the first GBA model. Anything else leaves colors alone. */
+    static constexpr const char* COLOR_PROFILE = "COLOR_PROFILE";
+
     static Chain getShader(const Config& config);
+
+private:
+    static Chain getBaseShader(const Config& config);
+    static std::string withColorProfile(const std::string& fragment, const std::string& profile);
 };
 
 }

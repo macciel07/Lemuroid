@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.view.WindowManager
 import androidx.core.content.ContextCompat
+import com.swordfish.lemuroid.app.mobile.feature.look.Look
 import com.swordfish.lemuroid.app.mobile.feature.settings.SettingsManager
 import com.swordfish.lemuroid.lib.game.GameLoader
 import com.swordfish.lemuroid.lib.library.GameSystem
@@ -57,6 +58,8 @@ internal object GameSessionConfig {
             rumbleEventsEnabled = settings.enableRumble(),
             enableMicrophone = systemCoreConfig.supportsMicrophone && hasMicrophonePermission,
             immersiveMode = if (settings.enableImmersiveMode()) ImmersiveMode(blendFactor = 0.05f) else null,
+            colorProfile = Look.colors,
+            rewindEnabled = true,
             glesVersion =
                 if (activityManager.deviceConfigurationInfo.reqGlEsVersion >= 0x30000) {
                     SessionConfig.GlesVersion.GLES_3

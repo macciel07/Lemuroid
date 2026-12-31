@@ -65,6 +65,8 @@ add_library(libretrodroid SHARED
         rumble.h
         rumble.cpp
         rumblestate.h
+        rewindbuffer.h
+        rewindbuffer.cpp
         rumblestate.cpp
         utils/javautils.h
         utils/javautils.cpp

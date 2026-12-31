@@ -22,8 +22,21 @@ data class SessionConfig(
     val glesVersion: GlesVersion,
     // TODO... Refresh rate can change in the lifecycle of a session and should be dynamic.
     val refreshRate: Float,
+    val colorProfile: ColorProfile = ColorProfile.VIVID,
+    val rewindEnabled: Boolean = false,
     val language: String = Locale.getDefault().language,
 ) {
+    enum class ColorProfile(internal val key: String) {
+        /** The colors exactly as the game sends them. */
+        VIVID("0"),
+
+        /** GBA SP with the bright backlit screen. */
+        BACKLIT("1"),
+
+        /** The first GBA, without a light. */
+        CLASSIC("2"),
+    }
+
     enum class GlesVersion(val value: Int) {
         GLES_2(2),
         GLES_3(3),

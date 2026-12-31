@@ -1527,7 +1527,47 @@ const std::string ShaderManager::cut3UpscalePass2Fragment =
     "  gl_FragColor = vec4(final.rgb, 1.0);\n"
     "}";
 
+// Color matrices by Pokefan531 (public domain), measured from real consoles:
+// https://github.com/libretro/slang-shaders/tree/master/handheld/shaders/color
+static const std::string backlitProfile =
+    "  screen = mat3(0.96, 0.0325, 0.001, 0.11, 0.89, -0.03, -0.07, 0.0775, 1.029) * screen * 0.935;\n";
+static const std::string classicProfile =
+    "  screen = mat3(0.905, 0.10, 0.1575, 0.195, 0.65, 0.1425, -0.10, 0.25, 0.70) * screen * 0.91;\n";
+
+std::string ShaderManager::withColorProfile(const std::string& fragment, const std::string& profile) {
+    const std::string entryPoint = "void main()";
+    auto position = fragment.rfind(entryPoint);
+    if (position == std::string::npos || (profile != "1" && profile != "2")) return fragment;
+
+    // The panel tints whatever is drawn on it, pixel grid included, so this runs after the original shader.
+    auto result = fragment;
+    result.replace(position, entryPoint.size(), "void drawGame()");
+    return result +
+        "\n"
+        "#ifdef GL_FRAGMENT_PRECISION_HIGH\n"
+        "precision highp float;\n"
+        "#else\n"
+        "precision mediump float;\n"
+        "#endif\n"
+        "void main() {\n"
+        "  drawGame();\n"
+        "  vec3 screen = pow(clamp(gl_FragColor.rgb, 0.0, 1.0), vec3(2.2));\n" +
+        (profile == "1" ? backlitProfile : classicProfile) +
+        "  gl_FragColor = vec4(pow(clamp(screen, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);\n"
+        "}\n";
+}
+
 ShaderManager::Chain ShaderManager::getShader(const ShaderManager::Config& config) {
+    auto chain = getBaseShader(config);
+    auto profile = config.params.find(COLOR_PROFILE);
+    if (profile != config.params.end()) {
+        auto& lastPass = chain.passes.back();
+        lastPass.fragment = withColorProfile(lastPass.fragment, profile->second);
+    }
+    return chain;
+}
+
+ShaderManager::Chain ShaderManager::getBaseShader(const ShaderManager::Config& config) {
     switch (config.type) {
     case Type::SHADER_DEFAULT: {
         return { { { defaultShaderVertex, defaultShaderFragment, true, 1.0 } }, true };

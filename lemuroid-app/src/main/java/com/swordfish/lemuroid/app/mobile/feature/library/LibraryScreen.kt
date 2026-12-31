@@ -131,7 +131,7 @@ fun LibraryScreen(
 private fun Modifier.libraryBackground(): Modifier =
     background(
         Brush.verticalGradient(
-            0f to ConsoleColors.ShellDark.copy(alpha = 0.55f),
+            0f to ConsoleColors.Groove.copy(alpha = 0.6f),
             0.4f to Color.Transparent,
         ),
     )
@@ -294,6 +294,12 @@ private fun LibraryHeader(
     val shelf by viewModel.shelf.collectAsState()
     var searching by rememberSaveable { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
+    var lookOpen by rememberSaveable { mutableStateOf(false) }
+    var backupOpen by rememberSaveable { mutableStateOf(false) }
+
+    if (lookOpen) LookDialog(onDismiss = { lookOpen = false })
+    if (backupOpen) BackupDialog(onDismiss = { backupOpen = false })
+
     val closeSearch = {
         searching = false
         viewModel.setQuery("")
@@ -347,6 +353,20 @@ private fun LibraryHeader(
                         Icon(Icons.Default.MoreVert, stringResource(R.string.title_settings))
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.look_title)) },
+                            onClick = {
+                                menuOpen = false
+                                lookOpen = true
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.backup_title)) },
+                            onClick = {
+                                menuOpen = false
+                                backupOpen = true
+                            },
+                        )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.library_rescan)) },
                             onClick = {
@@ -481,13 +501,13 @@ private fun ContinueCard(
             Text(
                 text = stringResource(R.string.library_continue),
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.75f),
+                color = ConsoleColors.OnShell.copy(alpha = 0.75f),
             )
             Text(
                 text = game.titleWithoutTags,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = ConsoleColors.OnShell,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -502,7 +522,7 @@ private fun PlayBadge() {
         modifier = Modifier.size(48.dp).background(ConsoleColors.KeyLight, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = ConsoleColors.ShellDark)
+        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = ConsoleColors.KeyText)
     }
 }
 
@@ -530,21 +550,21 @@ private fun FeaturedPane(
             text = stringResource(R.string.library_continue),
             modifier = Modifier.padding(top = 20.dp),
             style = MaterialTheme.typography.labelLarge,
-            color = Color.White.copy(alpha = 0.75f),
+            color = ConsoleColors.OnShell.copy(alpha = 0.75f),
         )
         Text(
             text = game.titleWithoutTags,
             modifier = Modifier.padding(top = 2.dp),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
-            color = Color.White,
+            color = ConsoleColors.OnShell,
         )
         game.developer?.let {
             Text(
                 text = it,
                 modifier = Modifier.padding(top = 4.dp),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.75f),
+                color = ConsoleColors.OnShell.copy(alpha = 0.75f),
             )
         }
         Spacer(Modifier.height(20.dp))

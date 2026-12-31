@@ -46,6 +46,11 @@ enum class GameMenuRoute(
         titleId = R.string.game_menu_settings,
         parent = HOME,
     ),
+    LOOK(
+        route = "look",
+        titleId = R.string.look_title,
+        parent = HOME,
+    ),
     ;
 
     fun canGoBack(): Boolean = parent != null

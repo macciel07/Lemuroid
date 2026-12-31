@@ -10,6 +10,7 @@ import com.swordfish.libretrodroid.Controller
 import com.swordfish.libretrodroid.DetachedVirtualFile
 import com.swordfish.libretrodroid.KtUtils.awaitUninterruptibly
 import com.swordfish.libretrodroid.KtUtils.runOnUIThread
+import com.swordfish.libretrodroid.GLRetroShader
 import com.swordfish.libretrodroid.LibretroDroid
 import com.swordfish.libretrodroid.RumbleEvent
 import com.swordfish.libretrodroid.Variable
@@ -48,6 +49,22 @@ object LibretroDroidSession {
         send { LibretroDroid.setFrameSpeed(value) }
     }
 
+    /** While true the game runs backwards, for as long as it remembers. */
+    var rewinding: Boolean by Delegates.observable(false) { _, _, value ->
+        send { LibretroDroid.setRewinding(value) }
+    }
+
+    var colorProfile: SessionConfig.ColorProfile by Delegates.observable(
+        SessionConfig.ColorProfile.VIVID
+    ) { _, previous, value ->
+        if (previous != value) send { LibretroDroid.setShaderConfig(shaderFor(value)) }
+    }
+
+    private fun shaderFor(profile: SessionConfig.ColorProfile): GLRetroShader {
+        val shader = config.shader.toNativeShader()
+        return shader.copy(params = shader.params + (COLOR_PROFILE to profile.key))
+    }
+
     var viewport: RectF by Delegates.observable(RectF(0f, 0f, 1f, 1f)) { _, _, value ->
         val rect = RectF(value)
         send { LibretroDroid.setViewport(rect.left, rect.top, rect.width(), rect.height()) }
@@ -61,6 +78,8 @@ object LibretroDroidSession {
     ) {
         check(activeRenderer == null) { "A session is already active" }
         this.config = config
+        colorProfile = config.colorProfile
+        rewinding = false
 
         teardown = CountDownLatch(1)
         mutableState.value = SessionState.Initializing
@@ -223,7 +242,7 @@ object LibretroDroidSession {
             config.systemDirectory,
             config.savesDirectory,
             config.variables,
-            config.shader.toNativeShader(),
+            shaderFor(colorProfile),
             config.refreshRate,
             config.preferLowLatencyAudio,
             config.game is SessionConfig.GameSource.VirtualFiles,
@@ -235,6 +254,7 @@ object LibretroDroidSession {
 
         LibretroDroid.setAudioEnabled(audioEnabled)
         LibretroDroid.setFrameSpeed(frameSpeed)
+        LibretroDroid.setRewindEnabled(config.rewindEnabled)
         LibretroDroid.setViewport(viewport.left, viewport.top, viewport.width(), viewport.height())
         LibretroDroid.setRumbleEnabled(config.rumbleEventsEnabled)
         LibretroDroid.setViewportAlignment(config.viewportAlignment.value)
@@ -265,6 +285,8 @@ object LibretroDroidSession {
             }
         }
     }
+
+    private const val COLOR_PROFILE = "COLOR_PROFILE"
 
     // Same values as RETRO_SENSOR_* in libretro.h
     const val SENSOR_ACCELEROMETER_X = 0

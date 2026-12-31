@@ -122,6 +122,8 @@ public class LibretroDroid {
     public static native void setRumbleEnabled(boolean enabled);
     public static native void setSensorValue(int id, float value);
     public static native int getUsedSensors();
+    public static native void setRewindEnabled(boolean enabled);
+    public static native void setRewinding(boolean rewinding);
     public static native void setFrameSpeed(int speed);
     public static native void setAudioEnabled(boolean enabled);
     public static native void setShaderConfig(GLRetroShader shader);

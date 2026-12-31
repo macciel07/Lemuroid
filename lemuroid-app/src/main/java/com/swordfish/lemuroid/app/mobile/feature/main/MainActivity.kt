@@ -39,6 +39,8 @@ import com.swordfish.lemuroid.app.mobile.feature.editgame.EditGameScreen
 import com.swordfish.lemuroid.app.mobile.feature.editgame.EditGameViewModel
 import com.swordfish.lemuroid.app.mobile.feature.library.LibraryScreen
 import com.swordfish.lemuroid.app.mobile.feature.library.LibraryViewModel
+import com.swordfish.lemuroid.app.mobile.feature.look.Look
+import com.swordfish.lemuroid.app.shared.backup.SaveBackup
 import com.swordfish.lemuroid.app.mobile.feature.settings.advanced.AdvancedSettingsScreen
 import com.swordfish.lemuroid.app.mobile.feature.settings.advanced.AdvancedSettingsViewModel
 import com.swordfish.lemuroid.app.mobile.feature.settings.bios.BiosScreen
@@ -145,6 +147,9 @@ class MainActivity :
         GlobalScope.safeLaunch {
             reviewManager.initialize(applicationContext)
         }
+
+        Look.load(applicationContext)
+        lifecycleScope.launch { SaveBackup.run(applicationContext) }
 
         // New ROMs dropped in the folder show up by themselves.
         if (savedInstanceState == null) {
@@ -426,6 +431,8 @@ class MainActivity :
 
         when (requestCode) {
             BaseGameActivity.REQUEST_PLAY_GAME -> {
+                Look.load(applicationContext)
+                GlobalScope.safeLaunch { SaveBackup.run(applicationContext) }
                 GlobalScope.safeLaunch {
                     gameLaunchTaskHandler.handleGameFinish(
                         true,

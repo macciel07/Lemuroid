@@ -621,25 +621,13 @@ data class GameSystem(
                                             ExposedSetting.Value("auto", R.string.value_mgba_frameskip_auto),
                                         ),
                                     ),
-                                    ExposedSetting(
-                                        "mgba_color_correction",
-                                        R.string.setting_mgba_color_correction,
-                                        arrayListOf(
-                                            ExposedSetting.Value(
-                                                "OFF",
-                                                R.string.value_mgba_color_correction_off,
-                                            ),
-                                            ExposedSetting.Value(
-                                                "GBA",
-                                                R.string.value_mgba_color_correction_gba,
-                                            ),
-                                        ),
-                                    ),
                                 ),
                             defaultSettings =
                                 listOf(
                                     // Boktai reads the real light around the phone.
                                     CoreVariable("mgba_solar_sensor_level", "sensor"),
+                                    // Colors are handled by our own profiles, see ShaderManager::withColorProfile.
+                                    CoreVariable("mgba_color_correction", "OFF"),
                                 ),
                             rumbleSupported = true,
                             controllerConfigs =

@@ -38,6 +38,7 @@
 #include "fpssync.h"
 #include "input.h"
 #include "rumble.h"
+#include "rewindbuffer.h"
 #include "shadermanager.h"
 #include "utils/javautils.h"
 #include "environment.h"
@@ -79,6 +80,9 @@ public:
     );
     void resume();
     bool step();
+
+    void setRewindEnabled(bool enabled);
+    void setRewinding(bool value);
     void renderScreenshot(unsigned framebuffer, unsigned width, unsigned height);
     void pause();
     void destroy();
@@ -156,6 +160,8 @@ protected:
 private:
     unsigned int frameSpeed = 1;
     bool audioEnabled = true;
+    bool rewinding = false;
+    RewindBuffer rewindBuffer;
     bool preferLowLatencyAudio = false;
     bool rumbleEnabled = false;
 
