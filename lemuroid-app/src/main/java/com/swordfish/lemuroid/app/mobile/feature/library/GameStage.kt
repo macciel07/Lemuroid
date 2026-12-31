@@ -169,7 +169,8 @@ fun GameStage(
 
     Column(modifier) {
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-            val sideBySide = maxWidth > maxHeight * 1.25f
+            val stageHeight = maxHeight
+            val sideBySide = maxWidth > stageHeight * 1.25f
             if (sideBySide) {
                 val cover = min(maxHeight * 0.74f, maxWidth * 0.36f)
                 Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -177,7 +178,7 @@ fun GameStage(
                     GameInfo(
                         game = game,
                         centered = false,
-                        showLastScreen = maxHeight > 330.dp,
+                        showLastScreen = stageHeight > 330.dp,
                         onPlay = onPlay,
                         onOptions = onOptions,
                         onFavoriteToggle = onFavoriteToggle,
@@ -191,7 +192,7 @@ fun GameStage(
                     GameInfo(
                         game = game,
                         centered = true,
-                        showLastScreen = maxHeight > 560.dp,
+                        showLastScreen = stageHeight > 560.dp,
                         onPlay = onPlay,
                         onOptions = onOptions,
                         onFavoriteToggle = onFavoriteToggle,

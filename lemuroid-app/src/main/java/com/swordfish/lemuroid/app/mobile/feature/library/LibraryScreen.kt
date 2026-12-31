@@ -152,8 +152,9 @@ private fun Stage(
         Box(Modifier.fillMaxSize()) {
             StageBackdrop(state.games.getOrNull(pager.settledPage))
             BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                val compact = maxHeight < COMPACT_HEIGHT
                 Column(Modifier.fillMaxSize()) {
-                    LibraryHeader(state, viewModel, onOpenSettings, compact = maxHeight < COMPACT_HEIGHT)
+                    LibraryHeader(state, viewModel, onOpenSettings, compact = compact)
                     ScanProgress(state.scanning || openingGame != null)
                     if (state.games.isEmpty()) {
                         NothingHere()
@@ -165,8 +166,7 @@ private fun Stage(
                             onOptions = onOptions,
                             onFavoriteToggle = onFavoriteToggle,
                             showIndex =
-                                state.filter != LibraryViewModel.Filter.RECENT &&
-                                    this@BoxWithConstraints.maxHeight >= COMPACT_HEIGHT,
+                                state.filter != LibraryViewModel.Filter.RECENT && !compact,
                             modifier = Modifier.fillMaxWidth().weight(1f),
                         )
                     }
