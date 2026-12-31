@@ -42,9 +42,9 @@ class SettingsManager(
 
     suspend fun syncStatesCores() = stringSetPreference(R.string.pref_key_save_sync_cores, setOf())
 
-    suspend fun enableRumble() = booleanPreference(R.string.pref_key_enable_rumble, false)
+    suspend fun enableRumble() = booleanPreference(R.string.pref_key_enable_rumble, true)
 
-    suspend fun enableDeviceRumble() = booleanPreference(R.string.pref_key_enable_device_rumble, false)
+    suspend fun enableDeviceRumble() = booleanPreference(R.string.pref_key_enable_device_rumble, true)
 
     suspend fun enableImmersiveMode() = booleanPreference(R.string.pref_key_enable_immersive_mode, false)
 

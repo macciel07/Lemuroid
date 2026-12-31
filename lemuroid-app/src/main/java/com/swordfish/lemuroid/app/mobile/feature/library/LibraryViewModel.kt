@@ -1,0 +1,94 @@
+package com.swordfish.lemuroid.app.mobile.feature.library
+
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.swordfish.lemuroid.app.shared.library.LibraryIndexScheduler
+import com.swordfish.lemuroid.app.shared.library.PendingOperationsMonitor
+import com.swordfish.lemuroid.app.shared.settings.StorageFrameworkPickerLauncher
+import com.swordfish.lemuroid.lib.library.SystemID
+import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
+import com.swordfish.lemuroid.lib.library.db.entity.Game
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
+
+class LibraryViewModel(
+    private val appContext: Context,
+    retrogradeDb: RetrogradeDatabase,
+) : ViewModel() {
+    class Factory(
+        private val appContext: Context,
+        private val retrogradeDb: RetrogradeDatabase,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = LibraryViewModel(appContext, retrogradeDb) as T
+    }
+
+    enum class Filter { ALL, FAVORITES, RECENT }
+
+    data class UiState(
+        val loaded: Boolean = false,
+        val total: Int = 0,
+        val games: List<Game> = emptyList(),
+        val lastPlayed: Game? = null,
+        val filter: Filter = Filter.ALL,
+        val query: String = "",
+        val scanning: Boolean = false,
+    )
+
+    private val filter = MutableStateFlow(Filter.ALL)
+    private val query = MutableStateFlow("")
+
+    val state: StateFlow<UiState> =
+        combine(
+            retrogradeDb.gameDao().observeBySystem(SystemID.GBA.dbname),
+            filter,
+            query,
+            PendingOperationsMonitor(appContext).anyLibraryOperationInProgress().onStart { emit(false) },
+        ) { games, filter, query, scanning ->
+            UiState(
+                loaded = true,
+                total = games.size,
+                games = select(games, filter, query.trim()),
+                lastPlayed = games.filter { it.lastPlayedAt != null }.maxByOrNull { it.lastPlayedAt ?: 0L },
+                filter = filter,
+                query = query,
+                scanning = scanning,
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState())
+
+    private fun select(
+        games: List<Game>,
+        filter: Filter,
+        query: String,
+    ): List<Game> {
+        val filtered =
+            when (filter) {
+                Filter.ALL -> games
+                Filter.FAVORITES -> games.filter { it.isFavorite }
+                Filter.RECENT -> games.filter { it.lastPlayedAt != null }.sortedByDescending { it.lastPlayedAt }
+            }
+        return if (query.isEmpty()) filtered else filtered.filter { it.title.contains(query, ignoreCase = true) }
+    }
+
+    fun setFilter(value: Filter) {
+        filter.value = value
+    }
+
+    fun setQuery(value: String) {
+        query.value = value
+    }
+
+    fun rescan() {
+        LibraryIndexScheduler.scheduleLibrarySync(appContext)
+    }
+
+    fun pickFolder(context: Context) {
+        StorageFrameworkPickerLauncher.pickFolder(context)
+    }
+}

@@ -1,6 +1,5 @@
 package com.swordfish.lemuroid.app.mobile.shared.compose.ui
 
-import android.os.Build
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.material3.LocalRippleThemeConfiguration
@@ -99,7 +98,8 @@ fun LemuroidTheme(
     darkTheme: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val dynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    // The app always wears its own indigo, never the wallpaper colors.
+    val dynamicColor = false
     val colors =
         when {
             dynamicColor && darkTheme -> dynamicDarkColorScheme(LocalContext.current)

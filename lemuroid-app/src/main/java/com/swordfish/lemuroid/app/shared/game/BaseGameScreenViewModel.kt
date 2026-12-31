@@ -264,8 +264,12 @@ class BaseGameScreenViewModel(
     fun toggleFastForward() {
         if (state.value.session != SessionState.Ready) return
         LibretroDroidSession.apply {
-            frameSpeed = if (frameSpeed == 1) 2 else 1
+            frameSpeed = if (frameSpeed == 1) FAST_FORWARD_SPEED else 1
         }
+    }
+
+    fun openMenu() {
+        sideEffects.showMenu(tilt, inputs)
     }
 
     fun requestFinish() {
@@ -322,4 +326,8 @@ class BaseGameScreenViewModel(
     ): Boolean = inputs.sendKeyEvent(keyCode, event)
 
     fun sendMotionEvent(event: MotionEvent): Boolean = inputs.sendMotionEvent(event)
+
+    companion object {
+        const val FAST_FORWARD_SPEED = 3
+    }
 }

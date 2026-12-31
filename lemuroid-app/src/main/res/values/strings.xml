@@ -260,4 +260,18 @@
     <string name="background_cores_progress">%1$d of %2$d cores ready</string>
     <string name="background_sync_progress">%1$d files transferred</string>
     <string name="background_open_play">Open Google Play</string>
+
+    <string name="library_continue">Continue</string>
+    <string name="library_filter_all">All</string>
+    <string name="library_filter_recent">Recent</string>
+    <string name="library_nothing_here">Nothing here yet</string>
+    <string name="library_rescan">Look for new games</string>
+    <string name="library_change_folder">Change ROMs folder</string>
+    <string name="library_choose_folder">Choose folder</string>
+    <string name="library_scanning">Looking for games…</string>
+    <string name="library_empty_message">Choose the folder where you keep your GBA ROMs. New games show up here by themselves.</string>
+    <plurals name="library_game_count">
+        <item quantity="one">%d game</item>
+        <item quantity="other">%d games</item>
+    </plurals>
 </resources>

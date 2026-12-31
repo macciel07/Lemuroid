@@ -1,0 +1,247 @@
+package com.swordfish.lemuroid.app.mobile.feature.game.console
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.round
+
+/** The four ways a book-style foldable can be held, each with its own hand-placed layout. */
+enum class ConsolePosture {
+    /** Folded, upright: screen on top, controls under the thumbs. */
+    COVER,
+
+    /** Folded, sideways: the classic handheld, screen between the controls. */
+    CLASSIC,
+
+    /** Unfolded, upright: the biggest picture. */
+    OPEN,
+
+    /** Unfolded, sideways: the hinge splits screen and controls, so it also works half-folded on a table. */
+    CLAMSHELL,
+}
+
+/**
+ * Every rectangle is in window pixels. [unit] is the design unit: the short side of the window is always
+ * 369 units folded and 707 units unfolded, so the result does not depend on the display-size setting.
+ */
+data class ConsoleLayout(
+    val posture: ConsolePosture,
+    val unit: Float,
+    val window: Size,
+    val game: Rect,
+    val lens: Rect,
+    val dpad: Rect,
+    val face: Rect,
+    val left: Rect,
+    val right: Rect,
+    val select: Rect,
+    val start: Rect,
+    val menu: Rect,
+    val fast: Rect,
+    val speakers: List<Rect>,
+    val hingeY: Float?,
+) {
+    companion object {
+        private const val GAME_WIDTH = 240f
+        private const val GAME_HEIGHT = 160f
+        private const val UNFOLDED_MIN_DP = 560f
+
+        /** Whole multiples only, so that every console pixel is exactly the same size on screen. */
+        private fun gameSize(
+            availableWidth: Float,
+            availableHeight: Float,
+        ): Size {
+            val exact = min(availableWidth / GAME_WIDTH, availableHeight / GAME_HEIGHT)
+            val scale = if (exact >= 1f) floor(exact) else max(exact, 0.1f)
+            return Size(GAME_WIDTH * scale, GAME_HEIGHT * scale)
+        }
+
+        fun fullScreenGame(window: Size): Rect {
+            val size = gameSize(window.width, window.height)
+            return rect(round((window.width - size.width) / 2), round((window.height - size.height) / 2), size)
+        }
+
+        fun compute(
+            window: Size,
+            density: Float,
+            cutoutLeft: Float,
+            cutoutTop: Float,
+            cutoutRight: Float,
+        ): ConsoleLayout {
+            val shortSide = min(window.width, window.height)
+            val unfolded = shortSide / density >= UNFOLDED_MIN_DP
+            val upright = window.height >= window.width
+            return when {
+                unfolded && upright -> open(window, cutoutTop)
+                unfolded -> clamshell(window, cutoutTop)
+                upright -> cover(window, cutoutTop)
+                else -> classic(window, cutoutLeft, cutoutRight)
+            }
+        }
+
+        private fun cover(
+            window: Size,
+            cutoutTop: Float,
+        ): ConsoleLayout {
+            val u = window.width / 369f
+            val (w, h) = window
+            val size = gameSize(w, h * 0.5f)
+            val top = round(max(18 * u, cutoutTop + 8 * u))
+            val game = rect(round((w - size.width) / 2), top, size)
+            val lens = Rect(0f, -40 * u, w, game.bottom + 34 * u)
+
+            val bodyTop = lens.bottom
+            val shoulderY = bodyTop + 18 * u
+            val centerY = bodyTop + 62 * u + (h - bodyTop - 62 * u) * 0.40f
+            val bottomY = h - 52 * u
+            return ConsoleLayout(
+                posture = ConsolePosture.COVER,
+                unit = u,
+                window = window,
+                game = game,
+                lens = lens,
+                dpad = square(94 * u, centerY, 152 * u),
+                face = square(w - 92 * u, centerY - 6 * u, 164 * u),
+                left = Rect(16 * u, shoulderY, 124 * u, shoulderY + 46 * u),
+                right = Rect(w - 124 * u, shoulderY, w - 16 * u, shoulderY + 46 * u),
+                select = centered(w / 2 - 47 * u, centerY + 134 * u, 88 * u, 58 * u),
+                start = centered(w / 2 + 47 * u, centerY + 134 * u, 88 * u, 58 * u),
+                menu = square(46 * u, bottomY, 48 * u),
+                fast = square(104 * u, bottomY, 48 * u),
+                speakers = listOf(centered(w - 62 * u, h - 62 * u, 76 * u, 64 * u)),
+                hingeY = null,
+            )
+        }
+
+        private fun open(
+            window: Size,
+            cutoutTop: Float,
+        ): ConsoleLayout {
+            val u = window.width / 707f
+            val (w, h) = window
+            val top = round(max(26 * u, cutoutTop + 6 * u))
+            val size = gameSize(w - 40 * u, h - top - 34 * u - 318 * u)
+            val game = rect(round((w - size.width) / 2), top, size)
+            val lens = Rect(game.left - 22 * u, 10 * u, game.right + 22 * u, game.bottom + 34 * u)
+
+            val bodyTop = lens.bottom
+            val shoulderY = bodyTop + 14 * u
+            val controlsTop = shoulderY + 46 * u
+            val centerY = controlsTop + (h - controlsTop) * 0.49f
+            return ConsoleLayout(
+                posture = ConsolePosture.OPEN,
+                unit = u,
+                window = window,
+                game = game,
+                lens = lens,
+                dpad = square(128 * u, centerY, 180 * u),
+                face = square(w - 128 * u, centerY - 4 * u, 192 * u),
+                left = Rect(22 * u, shoulderY, 172 * u, shoulderY + 46 * u),
+                right = Rect(w - 172 * u, shoulderY, w - 22 * u, shoulderY + 46 * u),
+                select = centered(w / 2 - 58 * u, centerY + 48 * u, 98 * u, 62 * u),
+                start = centered(w / 2 + 58 * u, centerY + 48 * u, 98 * u, 62 * u),
+                menu = square(w / 2 - 58 * u, centerY - 38 * u, 54 * u),
+                fast = square(w / 2 + 58 * u, centerY - 38 * u, 54 * u),
+                speakers = emptyList(),
+                hingeY = null,
+            )
+        }
+
+        private fun clamshell(
+            window: Size,
+            cutoutTop: Float,
+        ): ConsoleLayout {
+            val u = window.height / 707f
+            val (w, h) = window
+            val hinge = round(h / 2)
+            val top = round(max(13 * u, cutoutTop + 4 * u))
+            val size = gameSize(w - 56 * u, hinge - top - 32 * u)
+            val game = rect(round((w - size.width) / 2), top, size)
+            val lens = Rect(game.left - 24 * u, 4 * u, game.right + 24 * u, game.bottom + 24 * u)
+
+            val shoulderY = hinge + 16 * u
+            val controlsTop = shoulderY + 46 * u
+            val centerY = controlsTop + (h - controlsTop) * 0.48f
+            val speakerX = lens.left / 2
+            return ConsoleLayout(
+                posture = ConsolePosture.CLAMSHELL,
+                unit = u,
+                window = window,
+                game = game,
+                lens = lens,
+                dpad = square(142 * u, centerY, 188 * u),
+                face = square(w - 142 * u, centerY - 4 * u, 200 * u),
+                left = Rect(22 * u, shoulderY, 190 * u, shoulderY + 46 * u),
+                right = Rect(w - 190 * u, shoulderY, w - 22 * u, shoulderY + 46 * u),
+                select = centered(w / 2 - 62 * u, centerY + 54 * u, 104 * u, 62 * u),
+                start = centered(w / 2 + 62 * u, centerY + 54 * u, 104 * u, 62 * u),
+                menu = square(w / 2 - 62 * u, centerY - 36 * u, 54 * u),
+                fast = square(w / 2 + 62 * u, centerY - 36 * u, 54 * u),
+                speakers =
+                    listOf(
+                        centered(speakerX, hinge * 0.52f, 74 * u, 92 * u),
+                        centered(w - speakerX, hinge * 0.52f, 74 * u, 92 * u),
+                    ),
+                hingeY = hinge,
+            )
+        }
+
+        private fun classic(
+            window: Size,
+            cutoutLeft: Float,
+            cutoutRight: Float,
+        ): ConsoleLayout {
+            val u = window.height / 369f
+            val (w, h) = window
+            val size = gameSize(w - 2 * 180 * u, h - 44 * u)
+            val game = rect(round((w - size.width) / 2), round((h - size.height) / 2 - 6 * u), size)
+            val lens = Rect(game.left - 24 * u, game.top - 13 * u, game.right + 24 * u, game.bottom + 25 * u)
+
+            val leftX = (cutoutLeft + lens.left) / 2
+            val rightX = (lens.right + w - cutoutRight) / 2
+            val padSize = min(144 * u, lens.left - cutoutLeft - 12 * u)
+            val faceSize = min(158 * u, w - cutoutRight - lens.right - 6 * u)
+            val bottomY = h - 44 * u
+            val shoulderHalf = min(76 * u, (lens.left - cutoutLeft) / 2 - 8 * u)
+            return ConsoleLayout(
+                posture = ConsolePosture.CLASSIC,
+                unit = u,
+                window = window,
+                game = game,
+                lens = lens,
+                dpad = square(leftX, h * 0.505f, padSize),
+                face = square(rightX, h * 0.49f, faceSize),
+                left = Rect(leftX - shoulderHalf, 14 * u, leftX + shoulderHalf, 60 * u),
+                right = Rect(rightX - shoulderHalf, 14 * u, rightX + shoulderHalf, 60 * u),
+                select = centered(leftX - 28 * u, bottomY, 84 * u, 58 * u),
+                menu = square(leftX + 46 * u, bottomY, 48 * u),
+                fast = square(rightX - 46 * u, bottomY, 48 * u),
+                start = centered(rightX + 28 * u, bottomY, 84 * u, 58 * u),
+                speakers = emptyList(),
+                hingeY = null,
+            )
+        }
+
+        private fun rect(
+            left: Float,
+            top: Float,
+            size: Size,
+        ) = Rect(Offset(left, top), size)
+
+        private fun centered(
+            x: Float,
+            y: Float,
+            width: Float,
+            height: Float,
+        ) = Rect(x - width / 2, y - height / 2, x + width / 2, y + height / 2)
+
+        private fun square(
+            x: Float,
+            y: Float,
+            size: Float,
+        ) = centered(x, y, size, size)
+    }
+}

@@ -75,7 +75,7 @@ private fun InputSettings() {
     LemuroidSettingsGroup(
         title = { Text(text = stringResource(id = R.string.settings_category_input)) },
     ) {
-        val rumbleEnabled = booleanPreferenceState(R.string.pref_key_enable_rumble, false)
+        val rumbleEnabled = booleanPreferenceState(R.string.pref_key_enable_rumble, true)
         LemuroidSettingsSwitch(
             state = rumbleEnabled,
             title = { Text(text = stringResource(id = R.string.settings_title_enable_rumble)) },
@@ -83,7 +83,7 @@ private fun InputSettings() {
         )
         LemuroidSettingsSwitch(
             enabled = rumbleEnabled.value,
-            state = booleanPreferenceState(R.string.pref_key_enable_device_rumble, false),
+            state = booleanPreferenceState(R.string.pref_key_enable_device_rumble, true),
             title = { Text(text = stringResource(id = R.string.settings_title_enable_device_rumble)) },
             subtitle = { Text(text = stringResource(id = R.string.settings_description_enable_device_rumble)) },
         )

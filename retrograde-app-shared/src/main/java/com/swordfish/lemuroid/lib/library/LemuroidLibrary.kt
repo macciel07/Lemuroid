@@ -307,6 +307,10 @@ class LemuroidLibrary(
         }
 
         val gameSystem = GameSystem.findById(gameMetadata.system!!)
+        if (gameSystem.id != SystemID.GBA) {
+            return null
+        }
+
         // If the databased matched a data file (as with bin/cue) we force link the primary filename
         val fileName =
             if (groupedStorageFile.dataFiles.isNotEmpty()) {

@@ -179,4 +179,25 @@
     <string name="tilt_configuration_buttons_l_r">L - R</string>
     <string name="tilt_configuration_buttons_l1_r1">L1 - R1</string>
     <string name="tilt_configuration_buttons_l2_r2">L2 - R2</string>
+
+    <string name="library_continue">Continuar</string>
+    <string name="library_filter_all">Todos</string>
+    <string name="library_filter_recent">Recentes</string>
+    <string name="library_nothing_here">Nada por aqui ainda</string>
+    <string name="library_rescan">Procurar jogos novos</string>
+    <string name="library_change_folder">Trocar pasta das ROMs</string>
+    <string name="library_choose_folder">Escolher pasta</string>
+    <string name="library_scanning">Procurando jogos…</string>
+    <string name="library_empty_message">Escolha a pasta onde ficam suas ROMs de GBA. Jogos novos aparecem aqui sozinhos.</string>
+    <plurals name="library_game_count">
+        <item quantity="one">%d jogo</item>
+        <item quantity="other">%d jogos</item>
+    </plurals>
+    <string name="game_context_menu_edit">Trocar capa e nome</string>
+    <string name="game_edit_database">Escolher do banco de capas</string>
+    <string name="game_edit_title">Título</string>
+    <string name="game_edit_developer">Desenvolvedora</string>
+    <string name="game_edit_pick_artwork">Escolher imagem</string>
+    <string name="game_edit_restore">Restaurar padrão</string>
+    <string name="game_edit_save">Salvar</string>
 </resources>

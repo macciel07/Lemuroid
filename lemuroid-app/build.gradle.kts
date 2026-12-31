@@ -12,10 +12,16 @@ plugins {
 
 android {
     sourceSets.maybeCreate("freeDynamic").assets.srcDir(layout.buildDirectory.dir("generated/core-hashes").get().asFile)
+    // Índigo only plays GBA, so the mGBA core is the only one that goes into the APK.
+    sourceSets.maybeCreate("bundle").jniLibs.srcDir("$rootDir/lemuroid-cores/lemuroid_core_mgba/src/main/jniLibs")
     defaultConfig {
-        versionCode = 257
-        versionName = "1.18.0" // Always remember to update Cores Tag!
-        applicationId = "com.swordfish.lemuroid"
+        val buildNumber = System.getenv("INDIGO_BUILD")?.toIntOrNull() ?: 1
+        versionCode = buildNumber
+        versionName = "0.1.$buildNumber"
+        applicationId = "com.macciel.indigo"
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
     }
     flavorDimensions += listOf("opensource", "cores")
 
@@ -90,10 +96,10 @@ android {
         }
 
         maybeCreate("release").apply {
-            storeFile = file("$rootDir/release.jks")
-            keyAlias = "lemuroid"
-            storePassword = "lemuroid"
-            keyPassword = "lemuroid"
+            storeFile = file("$rootDir/debug.keystore")
+            keyAlias = "androiddebugkey"
+            storePassword = "android"
+            keyPassword = "android"
         }
     }
 
@@ -102,12 +108,12 @@ android {
             isMinifyEnabled = true
             signingConfig = signingConfigs["release"]
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            resValue("string", "lemuroid_name", "Lemuroid")
+            resValue("string", "lemuroid_name", "Índigo")
         }
         getByName("debug") {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-DEBUG"
-            resValue("string", "lemuroid_name", "LemuroiDebug")
+            resValue("string", "lemuroid_name", "Índigo Debug")
         }
     }
 
@@ -135,8 +141,6 @@ dependencies {
 
     "baselineProfile"(project(":baselineprofile"))
     implementation(deps.libs.androidx.profileInstaller)
-
-    "bundleImplementation"(project(":bundled-cores"))
 
     "freeImplementation"(project(":lemuroid-app-ext-free"))
     "playImplementation"(project(":lemuroid-app-ext-play"))
