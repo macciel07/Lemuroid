@@ -50,7 +50,7 @@ jobs:
       - name: Build
         run: |
           chmod +x gradlew
-          ./gradlew :lemuroid-app:assembleFreeBundleRelease --stacktrace
+          ./gradlew :lemuroid-app:assembleFreeBundleRelease --continue
 
       - name: Publish release
         env:
