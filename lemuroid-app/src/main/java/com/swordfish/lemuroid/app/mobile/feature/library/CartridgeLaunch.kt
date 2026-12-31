@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import com.swordfish.lemuroid.app.mobile.feature.game.console.ConsoleColors
+import com.swordfish.lemuroid.app.mobile.feature.look.ConsoleKind
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 
 private const val APPEAR = 0.32f
@@ -75,12 +76,14 @@ fun CartridgeLaunch(
                 .background(Color(0xF20F0C1F))
                 .clickable(remember { MutableInteractionSource() }, indication = null) { finish() },
     ) {
-        val cartridgeWidth = min(maxWidth * 0.62f, maxHeight * 0.62f)
-        val cartridgeHeight = cartridgeWidth * 0.66f
+        val isCard = ConsoleKind.of(game.systemId) != ConsoleKind.GBA
+        val cartridgeWidth = min(maxWidth, maxHeight) * (if (isCard) 0.42f else 0.62f)
+        val cartridgeHeight = cartridgeWidth * (if (isCard) 1.06f else 0.66f)
         val consoleHeight = maxHeight * 0.30f
 
         Cartridge(
             game = game,
+            isCard = isCard,
             modifier =
                 Modifier
                     .align(Alignment.TopCenter)
@@ -166,6 +169,7 @@ fun CartridgeLaunch(
 @Composable
 private fun Cartridge(
     game: Game,
+    isCard: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -181,7 +185,7 @@ private fun Cartridge(
                         style = Stroke(size.width * 0.006f),
                     )
                     // Grip ridges on both sides.
-                    repeat(6) { index ->
+                    repeat(if (isCard) 0 else 6) { index ->
                         val y = size.height * (0.16f + index * 0.085f)
                         val ridge = Size(size.width * 0.045f, size.height * 0.035f)
                         for (x in listOf(size.width * 0.018f, size.width * 0.937f)) {
@@ -205,7 +209,7 @@ private fun Cartridge(
                     Modifier
                         .align(Alignment.TopCenter)
                         .padding(top = maxHeight * 0.11f)
-                        .size(maxWidth * 0.80f, maxHeight * 0.66f)
+                        .size(maxWidth * (if (isCard) 0.86f else 0.80f), maxHeight * 0.66f)
                         .clip(RoundedCornerShape(6.dp)),
             )
         }

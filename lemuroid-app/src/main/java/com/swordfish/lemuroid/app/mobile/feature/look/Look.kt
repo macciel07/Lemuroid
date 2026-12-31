@@ -121,29 +121,56 @@ enum class ShellPalette(
  * side reads again when it comes to the front.
  */
 object Look {
-    var shell by mutableStateOf(ShellPalette.INDIGO)
-        private set
+    /** The console on screen right now. The library is always the first one. */
+    var kind by mutableStateOf(ConsoleKind.GBA)
+
+    private var shells by mutableStateOf(ConsoleKind.entries.associateWith { it.defaultShell })
 
     var colors by mutableStateOf(ColorProfile.BACKLIT)
         private set
 
-    fun load(context: Context) {
+    val shell: ShellPalette get() = shellOf(kind)
+
+    /** What the current console should really use. */
+    val pictureColors: ColorProfile get() = if (kind.hasColorProfiles) colors else ColorProfile.VIVID
+
+    fun shellOf(kind: ConsoleKind): ShellPalette = shells.getValue(kind)
+
+    fun load(
+        context: Context,
+        kind: ConsoleKind = ConsoleKind.GBA,
+    ) {
         val stored = Properties()
         runCatching { file(context).inputStream().use(stored::load) }
-        shell = ShellPalette.entries.firstOrNull { it.name == stored[KEY_SHELL] } ?: ShellPalette.INDIGO
+        this.kind = kind
+        shells =
+            ConsoleKind.entries.associateWith { console ->
+                ShellPalette.entries.firstOrNull { it.name == stored[keyOf(console)] } ?: console.defaultShell
+            }
         colors = ColorProfile.entries.firstOrNull { it.name == stored[KEY_COLORS] } ?: ColorProfile.BACKLIT
     }
 
-    fun choose(
+    fun chooseShell(
         context: Context,
-        shell: ShellPalette = this.shell,
-        colors: ColorProfile = this.colors,
+        kind: ConsoleKind,
+        shell: ShellPalette,
     ) {
-        this.shell = shell
+        shells = shells + (kind to shell)
+        store(context)
+    }
+
+    fun chooseColors(
+        context: Context,
+        colors: ColorProfile,
+    ) {
         this.colors = colors
+        store(context)
+    }
+
+    private fun store(context: Context) {
         runCatching {
             val values = Properties()
-            values[KEY_SHELL] = shell.name
+            shells.forEach { (kind, shell) -> values[keyOf(kind)] = shell.name }
             values[KEY_COLORS] = colors.name
             file(context).outputStream().use { values.store(it, null) }
         }
@@ -151,7 +178,9 @@ object Look {
 
     private fun file(context: Context) = File(context.filesDir, "look.properties")
 
-    private const val KEY_SHELL = "shell"
+    // The first console keeps the key it had when it was the only one.
+    private fun keyOf(kind: ConsoleKind) = if (kind == ConsoleKind.GBA) "shell" else "shell.${kind.name}"
+
     private const val KEY_COLORS = "colors"
 }
 

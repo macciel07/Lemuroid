@@ -50,7 +50,7 @@ fun ConsoleBoot(
                         Offset(game.center.x - word.size.width / 2, game.center.y - word.size.height / 2)
 
                     onDrawBehind {
-                        drawRect(Color.Black, game.topLeft, game.size)
+                        layout.screens.forEach { drawRect(Color.Black, it.topLeft, it.size) }
                         // A sweep of light uncovers the word from left to right.
                         val edge = word.size.width * (time.value * 1.5f)
                         val soft = word.size.width * 0.45f

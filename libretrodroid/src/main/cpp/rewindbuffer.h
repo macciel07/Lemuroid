@@ -19,24 +19,28 @@ public:
     using SerializeSize = std::function<size_t()>;
     using Unserialize = std::function<bool(const void*, size_t)>;
 
-    void setEnabled(bool value);
+    /** How many steps go between two remembered states. Zero turns rewinding off. */
+    void setInterval(unsigned value);
     void clear();
 
     /** Call once per step. It decides by itself when a state is worth keeping. */
     void capture(const SerializeSize& serializeSize, const Serialize& serialize);
 
-    /** Loads the previous state. Returns false once there is no more past. */
+    /**
+     * Call once per frame while going back. Loads an older state whenever it is time for one, so that time runs
+     * backwards at twice the normal speed. Returns false when the picture should stay as it is.
+     */
     bool stepBack(const Unserialize& unserialize);
 
 private:
-    static constexpr unsigned STEPS_PER_CAPTURE = 2;
-    static constexpr size_t MAX_BYTES = 96u * 1024u * 1024u;
+    static constexpr size_t MAX_BYTES = 160u * 1024u * 1024u;
 
     static std::vector<uint32_t> encode(const std::vector<uint64_t>& older, const std::vector<uint64_t>& newer);
     static void apply(const std::vector<uint32_t>& delta, std::vector<uint64_t>& state);
 
-    bool enabled = false;
+    unsigned interval = 0;
     unsigned steps = 0;
+    unsigned stepsBack = 0;
     size_t stateSize = 0;
     size_t storedBytes = 0;
     bool hasCurrent = false;

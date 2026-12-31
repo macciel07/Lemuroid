@@ -42,6 +42,7 @@ import com.swordfish.lemuroid.app.mobile.feature.gamemenu.coreoptions.GameMenuCo
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.coreoptions.GameMenuCoreOptionsViewModel
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.states.GameMenuStatesScreen
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.states.GameMenuStatesViewModel
+import com.swordfish.lemuroid.app.mobile.feature.look.Look
 import com.swordfish.lemuroid.app.mobile.feature.look.LookPanel
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidModalAdaptiveSheet
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.lemuroidNavigationEnterTransition
@@ -217,7 +218,7 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                         )
                     }
                     composable(GameMenuRoute.LOOK) {
-                        LookPanel(Modifier.verticalScroll(rememberScrollState()).padding(16.dp))
+                        LookPanel(listOf(Look.kind), Modifier.verticalScroll(rememberScrollState()).padding(16.dp))
                     }
                     composable(GameMenuRoute.OPTIONS) {
                         GameMenuCoreOptionsScreen(

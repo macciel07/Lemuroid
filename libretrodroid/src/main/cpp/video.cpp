@@ -177,12 +177,15 @@ void Video::renderFrame(GLuint targetFramebuffer, bool showBackground) {
 
         glUseProgram(shader.gProgram);
 
+        bool useRegions = isLastPass && !videoLayout.getRegions().empty();
         auto vertices = isLastPass ? videoLayout.getForegroundVertices() : videoLayout.getFramebufferVertices();
-        glVertexAttribPointer(shader.gvPositionHandle, 2, GL_FLOAT, GL_FALSE, 0, vertices.data());
+        const float* positions = useRegions ? videoLayout.getRegionVertices().data() : vertices.data();
+        glVertexAttribPointer(shader.gvPositionHandle, 2, GL_FLOAT, GL_FALSE, 0, positions);
         glEnableVertexAttribArray(shader.gvPositionHandle);
 
         auto coordinates = videoLayout.getTextureCoordinates();
-        glVertexAttribPointer(shader.gvCoordinateHandle, 2, GL_FLOAT, GL_FALSE, 0, coordinates.data());
+        const float* textureCoordinates = useRegions ? videoLayout.getRegionCoordinates().data() : coordinates.data();
+        glVertexAttribPointer(shader.gvCoordinateHandle, 2, GL_FLOAT, GL_FALSE, 0, textureCoordinates);
         glEnableVertexAttribArray(shader.gvCoordinateHandle);
 
         glActiveTexture(GL_TEXTURE0);
@@ -199,7 +202,7 @@ void Video::renderFrame(GLuint targetFramebuffer, bool showBackground) {
 
         glUniform1f(shader.gScreenDensityHandle, getScreenDensity());
 
-        glDrawArrays(GL_TRIANGLES, 0, 6);
+        glDrawArrays(GL_TRIANGLES, 0, useRegions ? (GLsizei) videoLayout.getRegions().size() * 6 : 6);
 
         glDisableVertexAttribArray(shader.gvPositionHandle);
         glDisableVertexAttribArray(shader.gvCoordinateHandle);
@@ -217,6 +220,7 @@ void Video::renderFrame(GLuint targetFramebuffer, bool showBackground) {
 
 void Video::renderScreenshot(GLuint framebuffer, unsigned width, unsigned height) {
     auto previousLayout = videoLayout;
+    videoLayout.updateRegions({});
     videoLayout.updateViewportSize(Rect(0, 0, 1, 1));
     videoLayout.updateScreenSize(width, height);
     renderFrame(framebuffer, false);
@@ -224,6 +228,13 @@ void Video::renderScreenshot(GLuint framebuffer, unsigned width, unsigned height
 }
 
 float Video::getScreenDensity() {
+    if (!videoLayout.getRegions().empty()) {
+        const auto& region = videoLayout.getRegions().front();
+        return std::min(
+            videoLayout.getScreenWidth() * region.destination.getWidth() / (getTextureWidth() * region.source.getWidth()),
+            videoLayout.getScreenHeight() * region.destination.getHeight() / (getTextureHeight() * region.source.getHeight())
+        );
+    }
     return std::min(videoLayout.getScreenWidth() / getTextureWidth(), videoLayout.getScreenHeight() / getTextureHeight());
 }
 
@@ -243,6 +254,10 @@ void Video::onNewFrame(const void *data, unsigned width, unsigned height, size_t
 
 void Video::updateScreenSize(unsigned width, unsigned height) {
     videoLayout.updateScreenSize(width, height);
+}
+
+void Video::updateRegions(std::vector<ScreenRegion> regions) {
+    videoLayout.updateRegions(std::move(regions));
 }
 
 void Video::updateViewportSize(Rect viewportRect) {

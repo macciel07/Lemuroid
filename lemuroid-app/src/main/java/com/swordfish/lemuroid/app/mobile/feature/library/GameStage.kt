@@ -23,14 +23,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
@@ -85,7 +84,9 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.game.console.ConsoleColors
+import com.swordfish.lemuroid.app.mobile.feature.look.ConsoleKind
 import com.swordfish.lemuroid.app.shared.game.LastScreens
+import com.swordfish.lemuroid.lib.library.CoverArtPolicy
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -233,6 +234,7 @@ private fun CoverFlow(
             key = { index -> games.getOrNull(index)?.id ?: -index - 1 },
         ) { page ->
             val game = games.getOrNull(page) ?: return@HorizontalPager
+            val coverHeight = coverSize / boxShape(game)
 
             // 0 for the selected game, negative to its right and positive to its left.
             fun position() = (pager.currentPage - page) + pager.currentPageOffsetFraction
@@ -257,7 +259,7 @@ private fun CoverFlow(
             ) {
                 Box(
                     Modifier
-                        .size(coverSize)
+                        .size(coverSize, coverHeight)
                         .shadow(28.dp, RoundedCornerShape(14.dp))
                         .combinedClickable(
                             interactionSource = remember { MutableInteractionSource() },
@@ -298,7 +300,7 @@ private fun CoverFlow(
                     )
                 }
                 Spacer(Modifier.height(5.dp))
-                Reflection(game, coverSize)
+                Reflection(game, coverSize, coverHeight)
             }
         }
     }
@@ -308,6 +310,7 @@ private fun CoverFlow(
 private fun Reflection(
     game: Game,
     coverSize: Dp,
+    coverHeight: Dp,
 ) {
     Box(
         Modifier
@@ -329,7 +332,7 @@ private fun Reflection(
             modifier =
                 Modifier
                     .wrapContentSize(Alignment.TopStart, unbounded = true)
-                    .size(coverSize)
+                    .size(coverSize, coverHeight)
                     .graphicsLayer { scaleY = -1f },
             corner = 14.dp,
         )
@@ -367,7 +370,11 @@ private fun GameInfo(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = listOfNotNull(shown.developer, shown.tags.firstOrNull()).joinToString("  ·  "),
+                    text = listOfNotNull(
+                            stringResource(ConsoleKind.of(shown.systemId).nameId),
+                            shown.developer,
+                            shown.tags.firstOrNull(),
+                        ).joinToString("  ·  "),
                     modifier = Modifier.padding(top = 4.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.White.copy(alpha = 0.72f),
@@ -464,11 +471,11 @@ private fun LastScreen(game: Game) {
                 contentDescription = null,
                 modifier =
                     Modifier
-                        .width(108.dp)
-                        .aspectRatio(1.5f)
+                        .height(72.dp)
+                        .widthIn(max = 108.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .border(2.dp, ConsoleColors.Lens, RoundedCornerShape(8.dp)),
-                contentScale = ContentScale.Crop,
+                contentScale = ContentScale.Fit,
             )
         }
         Column(Modifier.padding(horizontal = 12.dp)) {
@@ -552,5 +559,9 @@ private fun LetterIndex(
         }
     }
 }
+
+/** GBA boxes are square, the cases that came later are a little wider. */
+private fun boxShape(game: Game): Float =
+    if (ConsoleKind.of(game.systemId) == ConsoleKind.GBA) 1f else CoverArtPolicy.aspectRatio(game)
 
 private fun initial(game: Game): Char = game.title.firstOrNull()?.uppercaseChar()?.takeIf { it.isLetter() } ?: '#'

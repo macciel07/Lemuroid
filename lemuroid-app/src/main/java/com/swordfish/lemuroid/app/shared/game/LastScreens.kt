@@ -7,7 +7,7 @@ import java.io.File
 /** The picture that was on screen when each game was last left. */
 object LastScreens {
     const val WIDTH = 480
-    const val HEIGHT = 320
+    const val HEIGHT = 480
 
     fun file(
         context: Context,

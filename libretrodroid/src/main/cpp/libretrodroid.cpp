@@ -207,6 +207,7 @@ void LibretroDroid::onContextCreated() {
     );
 
     video = std::unique_ptr<Video>(newVideo);
+    video->updateRegions(screenRegions);
 
     SharedContext::Scope context(sharedContext.get(), SharedContext::Target::Core);
     if (Environment::getInstance().getHwContextReset() != nullptr) {
@@ -274,7 +275,7 @@ void LibretroDroid::create(
     audioEnabled = true;
     frameSpeed = 1;
     rewinding = false;
-    rewindBuffer.setEnabled(false);
+    rewindBuffer.setInterval(0);
 
     initializeCore(soFilePath, variables);
 
@@ -558,8 +559,8 @@ void LibretroDroid::setFrameSpeed(unsigned int speed) {
     updateAudioSampleRateMultiplier();
 }
 
-void LibretroDroid::setRewindEnabled(bool enabled) {
-    rewindBuffer.setEnabled(enabled);
+void LibretroDroid::setRewindInterval(unsigned interval) {
+    rewindBuffer.setInterval(interval);
 }
 
 void LibretroDroid::setRewinding(bool value) {
@@ -670,6 +671,13 @@ float LibretroDroid::findDefaultAspectRatio(const retro_system_av_info& system_a
 void LibretroDroid::handleRumbleUpdates(const std::function<void(int, float, float)> &handler) {
     if (rumble && rumbleEnabled) {
         rumble->handleRumbleUpdates(handler);
+    }
+}
+
+void LibretroDroid::setScreenRegions(std::vector<ScreenRegion> regions) {
+    screenRegions = std::move(regions);
+    if (video != nullptr) {
+        video->updateRegions(screenRegions);
     }
 }
 

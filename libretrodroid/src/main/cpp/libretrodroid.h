@@ -81,7 +81,7 @@ public:
     void resume();
     bool step();
 
-    void setRewindEnabled(bool enabled);
+    void setRewindInterval(unsigned interval);
     void setRewinding(bool value);
     void renderScreenshot(unsigned framebuffer, unsigned width, unsigned height);
     void pause();
@@ -117,6 +117,7 @@ public:
     float getAspectRatio();
 
     void setViewport(Rect viewportRect);
+    void setScreenRegions(std::vector<ScreenRegion> regions);
     void setViewportAlignment(unsigned int viewportAlignment);
 
     void setShaderConfig(ShaderManager::Config shaderConfig);
@@ -170,6 +171,7 @@ private:
     };
 
     Rect viewportRect = Rect(0.0F, 0.0F, 1.0F, 1.0F);
+    std::vector<ScreenRegion> screenRegions;
     unsigned int viewportAlignment = V_ALIGN_CENTER;
     float screenRefreshRate = 60.0;
     int openglESVersion = 2;

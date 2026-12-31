@@ -1,10 +1,11 @@
 # Índigo
 
-Emulador pessoal de GBA para o Galaxy Z Fold, em cima do [Lemuroid](https://github.com/Swordfish90/Lemuroid) (GPL-3.0, veja `COPYING`) com o motor mGBA.
+Emulador pessoal de GBA, DS e 3DS para o Galaxy Z Fold, em cima do [Lemuroid](https://github.com/Swordfish90/Lemuroid) (GPL-3.0, veja `COPYING`) com os motores mGBA, melonDS e Azahar.
 
 ## O que muda em relação ao Lemuroid
 
-- Só GBA: a biblioteca ignora outros sistemas e o APK leva só o mGBA (arm64).
+- Só GBA, DS e 3DS (`ConsoleKind.kt`): a biblioteca ignora outros sistemas e o APK leva só esses motores (arm64).
+- Duas telas: o motor desenha uma imagem alta, `ConsoleKind.parts` diz onde cortar e `TwoScreenLayouts.kt` onde pôr cada parte.
 - Tela de jogo: `lemuroid-app/.../mobile/feature/game/console/`
   - `ConsoleLayout.kt`: posição de tudo nas quatro formas de segurar (COVER, CLASSIC, OPEN, CLAMSHELL). O jogo só usa múltiplos inteiros de 240x160.
   - `ConsoleShell.kt`: a carcaça desenhada; `ConsoleControls.kt`: os botões.

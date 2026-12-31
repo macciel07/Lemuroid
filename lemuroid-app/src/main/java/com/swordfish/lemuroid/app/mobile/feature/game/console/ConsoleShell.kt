@@ -12,13 +12,12 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
@@ -89,29 +88,38 @@ fun ConsoleShell(layout: ConsoleLayout) {
                             center = Offset(size.width * 0.12f, layout.dpad.top),
                             radius = size.maxDimension * 0.55f,
                         )
-                    val lensPath =
+                    val wide = CornerRadius(if (layout.posture == ConsolePosture.COVER) 34 * u else 44 * u)
+                    val corner = CornerRadius(26 * u)
+                    val bottomCorner = if (layout.second == null) wide else corner
+                    val lensPaths =
+                        layout.lenses.map { lens ->
+                            Path().apply { addRoundRect(RoundRect(lens, corner, corner, bottomCorner, bottomCorner)) }
+                        }
+
+                    // Everything is drawn around the screens, the game shows through what is left open.
+                    val solid =
                         Path().apply {
-                            val corner = CornerRadius(26 * u)
-                            val wide = CornerRadius(if (layout.posture == ConsolePosture.COVER) 34 * u else 44 * u)
-                            addRoundRect(RoundRect(layout.lens, corner, corner, wide, wide))
+                            fillType = PathFillType.EvenOdd
+                            addRect(Rect(Offset.Zero, size))
+                            layout.screens.forEach { addRect(it) }
                         }
 
                     onDrawBehind {
-                        val hole = layout.game
-                        clipRect(hole.left, hole.top, hole.right, hole.bottom, ClipOp.Difference) {
+                        clipPath(solid) {
                             drawRect(body)
                             drawRect(sheen)
                             layout.hingeY?.let { drawHinge(it, u) }
                             drawControlSeats(layout)
                             layout.speakers.forEach { drawSpeaker(it, u) }
-                            drawLens(layout, lensPath)
+                            lensPaths.forEachIndexed { index, path -> drawLens(layout.lenses[index], path, u) }
+                            layout.screens.forEach { screen ->
+                                val frame = screen.inflate(1.5f * u)
+                                drawRect(Color.Black, frame.topLeft, frame.size)
+                            }
                             drawText(
                                 textLayoutResult = brandText,
                                 topLeft =
-                                    Offset(
-                                        layout.game.center.x - brandText.size.width / 2,
-                                        (layout.game.bottom + layout.lens.bottom) / 2 - brandText.size.height / 2,
-                                    ),
+                                    layout.badge.center - Offset(brandText.size.width / 2f, brandText.size.height / 2f),
                             )
                         }
                     }
@@ -120,16 +128,15 @@ fun ConsoleShell(layout: ConsoleLayout) {
 }
 
 private fun DrawScope.drawLens(
-    layout: ConsoleLayout,
+    lens: Rect,
     lensPath: Path,
+    u: Float,
 ) {
-    val u = layout.unit
     // Light catches the lower lip of the recess, shadow falls on the upper one.
     drawPath(lensPath, ConsoleColors.Highlight.copy(alpha = 0.55f), style = Stroke(4 * u))
     drawPath(lensPath, ConsoleColors.Lens)
     drawPath(lensPath, ConsoleColors.LensEdge, style = Stroke(1.5f * u))
     clipPath(lensPath) {
-        val lens = layout.lens
         val glare =
             Path().apply {
                 moveTo(lens.left + lens.width * 0.62f, lens.top)
@@ -140,8 +147,6 @@ private fun DrawScope.drawLens(
             }
         drawPath(glare, Color.White.copy(alpha = 0.035f))
     }
-    val frame = layout.game.inflate(1.5f * u)
-    drawRect(Color.Black, frame.topLeft, frame.size)
 }
 
 private fun DrawScope.drawHinge(
@@ -167,16 +172,13 @@ private fun DrawScope.drawControlSeats(layout: ConsoleLayout) {
     val u = layout.unit
 
     // Shallow dish around the directional pad.
-    val dish = layout.dpad.width / 2 + 5 * u
-    drawCircle(
-        Brush.verticalGradient(
-            listOf(ConsoleColors.Groove.copy(alpha = 0.55f), ConsoleColors.ShellLight.copy(alpha = 0.30f)),
-            layout.dpad.center.y - dish,
-            layout.dpad.center.y + dish,
-        ),
-        dish,
-        layout.dpad.center,
-    )
+    drawDish(layout.dpad, 5 * u)
+    layout.stick?.let { drawDish(it, 0f) }
+
+    if (layout.fourButtons) {
+        drawDish(layout.face, 5 * u)
+        return
+    }
 
     // One slanted seat shared by the two main buttons.
     val seatWidth = layout.face.width + 8 * u
@@ -193,6 +195,22 @@ private fun DrawScope.drawControlSeats(layout: ConsoleLayout) {
             CornerRadius(seatHeight / 2),
         )
     }
+}
+
+private fun DrawScope.drawDish(
+    area: Rect,
+    margin: Float,
+) {
+    val radius = area.width / 2 + margin
+    drawCircle(
+        Brush.verticalGradient(
+            listOf(ConsoleColors.Groove.copy(alpha = 0.55f), ConsoleColors.ShellLight.copy(alpha = 0.30f)),
+            area.center.y - radius,
+            area.center.y + radius,
+        ),
+        radius,
+        area.center,
+    )
 }
 
 private fun DrawScope.drawSpeaker(

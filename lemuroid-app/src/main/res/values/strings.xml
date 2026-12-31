@@ -269,7 +269,7 @@
     <string name="library_change_folder">Change ROMs folder</string>
     <string name="library_choose_folder">Choose folder</string>
     <string name="library_scanning">Looking for games…</string>
-    <string name="library_empty_message">Choose the folder where you keep your GBA ROMs. New games show up here by themselves.</string>
+    <string name="library_empty_message">Choose the folder where you keep your GBA, DS and 3DS games. New games show up here by themselves.</string>
     <plurals name="library_game_count">
         <item quantity="one">%d game</item>
         <item quantity="other">%d games</item>
@@ -310,4 +310,7 @@
     <string name="backup_restored">Saves restored: %1$d</string>
     <string name="backup_restore_empty">This file has no saves from this app</string>
     <string name="backup_restore_failed">This file could not be read</string>
+    <string name="console_gba" translatable="false">GBA</string>
+    <string name="console_ds" translatable="false">DS</string>
+    <string name="console_3ds" translatable="false">3DS</string>
 </resources>

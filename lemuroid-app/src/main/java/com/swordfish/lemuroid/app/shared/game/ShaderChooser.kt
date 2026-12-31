@@ -66,7 +66,7 @@ object ShaderChooser {
             SystemID.NGC -> ShaderConfig.LCD
             SystemID.WS -> ShaderConfig.LCD
             SystemID.WSC -> ShaderConfig.LCD
-            SystemID.NINTENDO_3DS -> ShaderConfig.LCD
+            SystemID.NINTENDO_3DS -> ShaderConfig.Default
         }
 
     private fun getHDShaderForSystem(

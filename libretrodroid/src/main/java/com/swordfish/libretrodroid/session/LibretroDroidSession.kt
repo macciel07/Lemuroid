@@ -49,6 +49,18 @@ object LibretroDroidSession {
         send { LibretroDroid.setFrameSpeed(value) }
     }
 
+    /** For two screens: which part of the picture goes where. When empty, [viewport] decides. */
+    var screens: List<ScreenRegion> by Delegates.observable(emptyList()) { _, _, value ->
+        val values = regionValues(value)
+        send { LibretroDroid.setScreenRegions(values) }
+    }
+
+    private fun regionValues(regions: List<ScreenRegion>): FloatArray =
+        regions
+            .flatMap { listOf(it.source, it.destination) }
+            .flatMap { listOf(it.left, it.top, it.width(), it.height()) }
+            .toFloatArray()
+
     /** While true the game runs backwards, for as long as it remembers. */
     var rewinding: Boolean by Delegates.observable(false) { _, _, value ->
         send { LibretroDroid.setRewinding(value) }
@@ -254,7 +266,8 @@ object LibretroDroidSession {
 
         LibretroDroid.setAudioEnabled(audioEnabled)
         LibretroDroid.setFrameSpeed(frameSpeed)
-        LibretroDroid.setRewindEnabled(config.rewindEnabled)
+        LibretroDroid.setRewindInterval(config.rewindInterval)
+        LibretroDroid.setScreenRegions(regionValues(screens))
         LibretroDroid.setViewport(viewport.left, viewport.top, viewport.width(), viewport.height())
         LibretroDroid.setRumbleEnabled(config.rumbleEventsEnabled)
         LibretroDroid.setViewportAlignment(config.viewportAlignment.value)

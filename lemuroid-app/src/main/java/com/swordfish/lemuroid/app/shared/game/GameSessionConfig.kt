@@ -58,8 +58,8 @@ internal object GameSessionConfig {
             rumbleEventsEnabled = settings.enableRumble(),
             enableMicrophone = systemCoreConfig.supportsMicrophone && hasMicrophonePermission,
             immersiveMode = if (settings.enableImmersiveMode()) ImmersiveMode(blendFactor = 0.05f) else null,
-            colorProfile = Look.colors,
-            rewindEnabled = true,
+            colorProfile = Look.pictureColors,
+            rewindInterval = Look.kind.rewindInterval,
             glesVersion =
                 if (activityManager.deviceConfigurationInfo.reqGlEsVersion >= 0x30000) {
                     SessionConfig.GlesVersion.GLES_3

@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.em
 import com.swordfish.lemuroid.R
 import com.swordfish.touchinput.radial.layouts.shared.ComposeTouchLayouts
 import gg.padkit.PadKitScope
+import gg.padkit.controls.ControlAnalog
 import gg.padkit.controls.ControlButton
 import gg.padkit.controls.ControlCross
 import gg.padkit.controls.ControlFaceButtons
@@ -63,7 +64,11 @@ private val KEY_B = Id.Key(KeyEvent.KEYCODE_BUTTON_B)
 /** Not a console button: held down, it runs the game backwards. */
 val KEY_REWIND = Id.Key(KeyEvent.KEYCODE_MEDIA_REWIND)
 
+private val KEY_X = Id.Key(KeyEvent.KEYCODE_BUTTON_X)
+private val KEY_Y = Id.Key(KeyEvent.KEYCODE_BUTTON_Y)
 private val FACE_KEYS = persistentListOf(KEY_A, KEY_B)
+private val FOUR_KEYS = persistentListOf(KEY_A, KEY_B, KEY_Y, KEY_X)
+private val FACE_LABELS = mapOf(KEY_A to "A", KEY_B to "B", KEY_X to "X", KEY_Y to "Y")
 
 @Composable
 fun PadKitScope.ConsoleControls(
@@ -82,12 +87,36 @@ fun PadKitScope.ConsoleControls(
     )
     ControlFaceButtons(
         modifier = Modifier.place(layout.face),
-        rotationInDegrees = -30f,
-        ids = FACE_KEYS,
+        rotationInDegrees = if (layout.fourButtons) 0f else -30f,
+        ids = if (layout.fourButtons) FOUR_KEYS else FACE_KEYS,
         background = {},
-        foreground = { id, pressed -> RoundKey(pressed, u, if (id == KEY_A) "A" else "B") },
+        foreground = { id, pressed -> RoundKey(pressed, u, FACE_LABELS.getValue(id)) },
         foregroundComposite = { Spacer(Modifier.fillMaxSize()) },
     )
+    layout.stick?.let { area ->
+        ControlAnalog(
+            modifier = Modifier.place(area),
+            id = Id.ContinuousDirection(ComposeTouchLayouts.MOTION_SOURCE_LEFT_STICK),
+            background = {},
+            foreground = { StickCap(it, u) },
+        )
+    }
+    layout.leftTrigger?.let { area ->
+        ControlButton(
+            modifier = Modifier.place(area),
+            id = Id.Key(KeyEvent.KEYCODE_BUTTON_L2),
+            background = {},
+            foreground = { ShoulderKey(it, u, "ZL", isLeft = null) },
+        )
+    }
+    layout.rightTrigger?.let { area ->
+        ControlButton(
+            modifier = Modifier.place(area),
+            id = Id.Key(KeyEvent.KEYCODE_BUTTON_R2),
+            background = {},
+            foreground = { ShoulderKey(it, u, "ZR", isLeft = null) },
+        )
+    }
     ControlButton(
         modifier = Modifier.place(layout.left),
         id = Id.Key(KeyEvent.KEYCODE_BUTTON_L1),
@@ -113,12 +142,14 @@ fun PadKitScope.ConsoleControls(
         foreground = { SmallKey(it, u, "START") },
     )
     SystemKey(layout.menu, u, Icons.Default.Menu, stringResource(R.string.game_menu_title), active = false, onClick = onMenu)
-    ControlButton(
-        modifier = Modifier.place(layout.rewind),
-        id = KEY_REWIND,
-        background = {},
-        foreground = { RewindKey(it, u) },
-    )
+    layout.rewind?.let { area ->
+        ControlButton(
+            modifier = Modifier.place(area),
+            id = KEY_REWIND,
+            background = {},
+            foreground = { RewindKey(it, u) },
+        )
+    }
     SystemKey(layout.fast, u, Icons.Default.FastForward, stringResource(R.string.game_menu_fast_forward), active = fastForward, onClick = onFastForward)
 }
 
@@ -128,8 +159,8 @@ fun ConsoleLed(
     color: Color,
 ) {
     val u = layout.unit
-    val y = (layout.game.bottom + layout.lens.bottom) / 2
-    val x = layout.game.left + 24 * u
+    val y = layout.badge.center.y
+    val x = layout.badge.left + 24 * u
     Spacer(
         Modifier
             .fillMaxSize()
@@ -294,12 +325,47 @@ private fun RoundKey(
     )
 }
 
+/** The cap of the circle pad: a rim, a shallow bowl and the finger in the middle. */
+@Composable
+private fun StickCap(
+    pressed: State<Boolean>,
+    u: Float,
+) {
+    Spacer(
+        Modifier
+            .fillMaxSize()
+            .drawWithCache {
+                val radius = size.minDimension / 2 - 3 * u
+                val middle = center(size)
+
+                fun shade(
+                    first: Color,
+                    second: Color,
+                    reach: Float,
+                ) = Brush.verticalGradient(listOf(first, second), middle.y - reach, middle.y + reach)
+
+                val rim = shade(ConsoleColors.KeyLight, ConsoleColors.KeyDark, radius)
+                val bowl = shade(ConsoleColors.KeyDark, ConsoleColors.KeyLight, radius * 0.72f)
+
+                onDrawBehind {
+                    drawCircle(ConsoleColors.Engraved.copy(alpha = 0.8f), radius, center + Offset(0f, 5 * u))
+                    translate(0f, if (pressed.value) 2 * u else 0f) {
+                        drawCircle(rim, radius)
+                        drawCircle(Color.White.copy(alpha = 0.5f), radius - u, style = Stroke(1.2f * u))
+                        drawCircle(bowl, radius * 0.72f)
+                        if (pressed.value) drawCircle(ConsoleColors.Engraved.copy(alpha = 0.14f), radius)
+                    }
+                }
+            },
+    )
+}
+
 @Composable
 private fun ShoulderKey(
     pressed: State<Boolean>,
     u: Float,
     label: String,
-    isLeft: Boolean,
+    isLeft: Boolean?,
 ) {
     val textMeasurer = rememberTextMeasurer()
     Spacer(
@@ -312,10 +378,10 @@ private fun ShoulderKey(
                     Path().apply {
                         val bounds = Rect(0f, 0f, size.width, size.height - 5 * u)
                         addRoundRect(
-                            if (isLeft) {
-                                RoundRect(bounds, outer, inner, inner, inner)
-                            } else {
-                                RoundRect(bounds, inner, outer, inner, inner)
+                            when (isLeft) {
+                                true -> RoundRect(bounds, outer, inner, inner, inner)
+                                false -> RoundRect(bounds, inner, outer, inner, inner)
+                                null -> RoundRect(bounds, inner)
                             },
                         )
                     }
@@ -324,7 +390,7 @@ private fun ShoulderKey(
                         label,
                         TextStyle(
                             color = ConsoleColors.KeyText,
-                            fontSize = (20 * u).toSp(),
+                            fontSize = ((if (label.length > 1) 15 else 20) * u).toSp(),
                             fontWeight = FontWeight.Bold,
                         ),
                     )
@@ -467,7 +533,7 @@ private fun SystemKey(
 }
 
 @Composable
-private fun Modifier.place(area: Rect): Modifier {
+internal fun Modifier.place(area: Rect): Modifier {
     val density = LocalDensity.current
     return this
         .absoluteOffset { IntOffset(area.left.roundToInt(), area.top.roundToInt()) }

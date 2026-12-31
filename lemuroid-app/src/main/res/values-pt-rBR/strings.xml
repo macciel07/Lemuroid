@@ -188,7 +188,7 @@
     <string name="library_change_folder">Trocar pasta das ROMs</string>
     <string name="library_choose_folder">Escolher pasta</string>
     <string name="library_scanning">Procurando jogos…</string>
-    <string name="library_empty_message">Escolha a pasta onde ficam suas ROMs de GBA. Jogos novos aparecem aqui sozinhos.</string>
+    <string name="library_empty_message">Escolha a pasta onde ficam seus jogos de GBA, DS e 3DS. Jogos novos aparecem aqui sozinhos.</string>
     <plurals name="library_game_count">
         <item quantity="one">%d jogo</item>
         <item quantity="other">%d jogos</item>

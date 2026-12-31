@@ -19,6 +19,7 @@
 #define LIBRETRODROID_VIDEOLAYOUT_H
 
 #include <array>
+#include <vector>
 
 #include "utils/rect.h"
 
@@ -27,6 +28,12 @@
 #define V_ALIGN_BOTTOM  2
 
 namespace libretrodroid {
+
+/** A piece of the game picture and where it goes. Both are fractions counted from the top left corner. */
+struct ScreenRegion {
+    Rect source;
+    Rect destination;
+};
 
 class VideoLayout {
 public:
@@ -41,6 +48,13 @@ public:
     void updateViewportAlignment(unsigned int viewportAlignment);
 
     void updateRotation(float rotation);
+
+    /** With regions the picture is cut in pieces, for consoles with two screens. The last one takes the touches. */
+    void updateRegions(std::vector<ScreenRegion> regions);
+
+    const std::vector<ScreenRegion>& getRegions() const { return regions; }
+    const std::vector<float>& getRegionVertices() const { return regionVertices; }
+    const std::vector<float>& getRegionCoordinates() const { return regionCoordinates; }
 
     std::array<float, 12>& getForegroundVertices() { return foregroundVertices; }
     std::array<float, 12>& getBackgroundVertices() { return backgroundVertices; }
@@ -57,6 +71,8 @@ public:
 private:
     void updateBuffers();
 
+    void updateRegionBuffers();
+
     void updateForegroundVertices();
 
     void updateBackgroundVertices();
@@ -64,6 +80,10 @@ private:
     void updateRelativeForegroundBounds();
 
 private:
+    std::vector<ScreenRegion> regions;
+    std::vector<float> regionVertices;
+    std::vector<float> regionCoordinates;
+
     std::array<float, 12> foregroundVertices = {
         -1.0F,
         -1.0F,

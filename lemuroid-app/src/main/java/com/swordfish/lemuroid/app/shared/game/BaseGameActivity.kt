@@ -18,6 +18,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.swordfish.lemuroid.app.mobile.feature.game.GameActivity
 import com.swordfish.lemuroid.app.mobile.feature.game.GameService
+import com.swordfish.lemuroid.app.mobile.feature.look.ConsoleKind
 import com.swordfish.lemuroid.app.mobile.feature.look.Look
 import com.swordfish.lemuroid.app.mobile.feature.settings.SettingsManager
 import com.swordfish.lemuroid.app.mobile.feature.app.LemuroidApp
@@ -41,6 +42,7 @@ import com.swordfish.lemuroid.lib.game.GameLoader
 import com.swordfish.lemuroid.lib.library.ExposedSetting
 import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
+import com.swordfish.lemuroid.lib.library.SystemID
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.saves.SavesManager
 import com.swordfish.lemuroid.lib.saves.StatesManager
@@ -96,11 +98,11 @@ abstract class BaseGameActivity : ImmersiveActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setUpExceptionsHandler()
-        Look.load(applicationContext)
         GameService.startService(applicationContext, intent)
         game = intent.getSerializableExtra(EXTRA_GAME) as Game
         systemCoreConfig = intent.getSerializableExtra(EXTRA_SYSTEM_CORE_CONFIG) as SystemCoreConfig
         system = GameSystem.findById(game.systemId)
+        Look.load(applicationContext, ConsoleKind.of(system.id))
 
         val loadSave = intent.getBooleanExtra(EXTRA_LOAD_SAVE, false)
 
@@ -169,7 +171,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                 },
             )
             launchOnState(Lifecycle.State.RESUMED) {
-                CartridgeSensors(this@BaseGameActivity).run()
+                if (system.id == SystemID.GBA) CartridgeSensors(this@BaseGameActivity).run()
             }
             launchOnState(Lifecycle.State.RESUMED) {
                 baseGameScreenViewModel.updateCoreVariables()

@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import androidx.annotation.RequiresApi
+import com.swordfish.lemuroid.lib.library.CoreID
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -31,6 +32,10 @@ object SaveBackup {
     private const val PREFIX = "indigo-saves-"
     private const val BEFORE_RESTORE = "indigo-before-restore.zip"
     private const val KEPT_DAYS = 7
+    // 3DS snapshots and caches are huge and can be made again. The saves themselves are small and do go in.
+    private val SKIPPED_FOLDERS = setOf(CoreID.AZAHAR.coreName, "shaders", "shader", "cache", "log")
+    private const val MAX_FILE_BYTES = 64L * 1024 * 1024
+
     private const val PREFERENCES = "save_backup"
     private const val KEY_LAST = "last"
 
@@ -128,7 +133,8 @@ object SaveBackup {
             .flatMap { (name, root) ->
                 root
                     .walkTopDown()
-                    .filter { it.isFile && it.length() > 0 }
+                    .onEnter { it.name !in SKIPPED_FOLDERS }
+                    .filter { it.isFile && it.length() in 1..MAX_FILE_BYTES }
                     .map { "$name/${it.relativeTo(root).invariantSeparatorsPath}" to it }
                     .toList()
             }.toMap()

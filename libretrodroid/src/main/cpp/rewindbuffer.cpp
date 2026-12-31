@@ -1,12 +1,12 @@
 #include "rewindbuffer.h"
 
-#include <cstring>
+#include <algorithm>
 
 namespace libretrodroid {
 
-void RewindBuffer::setEnabled(bool value) {
-    enabled = value;
-    if (!enabled) clear();
+void RewindBuffer::setInterval(unsigned value) {
+    interval = value;
+    clear();
 }
 
 void RewindBuffer::clear() {
@@ -18,7 +18,8 @@ void RewindBuffer::clear() {
 }
 
 void RewindBuffer::capture(const SerializeSize& serializeSize, const Serialize& serialize) {
-    if (!enabled || ++steps < STEPS_PER_CAPTURE) return;
+    stepsBack = 0;
+    if (interval == 0 || ++steps < interval) return;
     steps = 0;
 
     // Asking for the size is as expensive as saving, so we only do it when the last one stops working.
@@ -48,7 +49,8 @@ void RewindBuffer::capture(const SerializeSize& serializeSize, const Serialize& 
 }
 
 bool RewindBuffer::stepBack(const Unserialize& unserialize) {
-    if (!enabled || !hasCurrent || deltas.empty()) return false;
+    if (interval == 0 || !hasCurrent || deltas.empty()) return false;
+    if (stepsBack++ % std::max(interval / 2, 1u) != 0) return false;
     apply(deltas.back(), current);
     storedBytes -= deltas.back().size() * sizeof(uint32_t);
     deltas.pop_back();

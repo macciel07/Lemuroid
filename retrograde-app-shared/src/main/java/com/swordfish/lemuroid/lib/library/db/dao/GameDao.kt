@@ -64,8 +64,8 @@ interface GameDao {
     @Query("SELECT * FROM games WHERE systemId IN (:systemIds) ORDER BY title ASC, id DESC")
     fun selectBySystems(systemIds: List<String>): PagingSource<Int, Game>
 
-    @Query("SELECT * FROM games WHERE systemId = :systemId ORDER BY title COLLATE NOCASE ASC, id ASC")
-    fun observeBySystem(systemId: String): Flow<List<Game>>
+    @Query("SELECT * FROM games WHERE systemId IN (:systemIds) ORDER BY title COLLATE NOCASE ASC, id ASC")
+    fun observeBySystems(systemIds: List<String>): Flow<List<Game>>
 
     @Query("SELECT DISTINCT systemId FROM games ORDER BY systemId ASC")
     suspend fun selectSystems(): List<String>

@@ -15,9 +15,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,22 +52,41 @@ private val SAMPLES =
 
 /** Shell and picture colors. Everything applies at once, there is nothing to save. */
 @Composable
-fun LookPanel(modifier: Modifier = Modifier) {
+fun LookPanel(
+    kinds: List<ConsoleKind>,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        var kind by rememberSaveable { mutableStateOf(kinds.first()) }
+
         Text(stringResource(R.string.look_shell), style = MaterialTheme.typography.titleMedium)
+        if (kinds.size > 1) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                kinds.forEach { option ->
+                    FilterChip(
+                        selected = kind == option,
+                        onClick = { kind = option },
+                        label = { Text(stringResource(option.nameId)) },
+                        shape = CircleShape,
+                    )
+                }
+            }
+        }
         ShellPalette.entries.chunked(SHELLS_PER_ROW).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { palette ->
                     ShellSwatch(
                         palette = palette,
-                        selected = Look.shell == palette,
-                        onClick = { Look.choose(context, shell = palette) },
+                        selected = Look.shellOf(kind) == palette,
+                        onClick = { Look.chooseShell(context, kind, palette) },
                         modifier = Modifier.weight(1f),
                     )
                 }
             }
         }
+
+        if (kinds.none { it.hasColorProfiles }) return@Column
 
         Text(
             stringResource(R.string.look_colors),
@@ -127,7 +151,7 @@ private fun ProfileOption(
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 .border(2.dp, if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, shape)
-                .clickable { Look.choose(context, colors = profile) }
+                .clickable { Look.chooseColors(context, profile) }
                 .padding(14.dp),
     ) {
         Row(Modifier.fillMaxWidth().height(22.dp).clip(RoundedCornerShape(6.dp))) {

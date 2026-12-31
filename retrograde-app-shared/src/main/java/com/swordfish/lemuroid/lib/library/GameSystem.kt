@@ -1052,20 +1052,6 @@ data class GameSystem(
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
-                                        "melonds_screen_layout1",
-                                        R.string.setting_melonds_screen_layout,
-                                        arrayListOf(
-                                            ExposedSetting.Value(
-                                                "top-bottom",
-                                                R.string.value_melonds_screen_layout_topbottom,
-                                            ),
-                                            ExposedSetting.Value(
-                                                "left-right",
-                                                R.string.value_melonds_screen_layout_leftright,
-                                            ),
-                                        ),
-                                    ),
-                                    ExposedSetting(
                                         "melonds_mic_input",
                                         R.string.setting_melonds_mic_input,
                                         arrayListOf(
@@ -1094,6 +1080,8 @@ data class GameSystem(
                             defaultSettings =
                                 listOf(
                                     CoreVariable("melonds_number_of_screen_layouts", "1"),
+                                    // The app cuts the picture in two by itself and counts on this shape.
+                                    CoreVariable("melonds_screen_layout1", "top-bottom"),
                                     CoreVariable("melonds_touch_mode", "Touch"),
                                     CoreVariable("melonds_threaded_renderer", "enabled"),
                                 ),
@@ -1386,25 +1374,15 @@ data class GameSystem(
                             defaultSettings =
                                 listOf(
                                     CoreVariable("citra_graphics_api", "OpenGL"),
+                                    // The app cuts the picture in two by itself and counts on this shape.
+                                    CoreVariable("citra_layout_option", "default"),
+                                    CoreVariable("citra_resolution_factor", "2"),
+                                    CoreVariable("citra_enable_motion", "disabled"),
                                     CoreVariable("citra_enable_touch_touchscreen", "enabled"),
                                     CoreVariable("citra_enable_mouse_touchscreen", "disabled"),
                                 ),
                             exposedSettings =
                                 listOf(
-                                    ExposedSetting(
-                                        "citra_layout_option",
-                                        R.string.setting_citra_layout_option,
-                                        arrayListOf(
-                                            ExposedSetting.Value(
-                                                "default",
-                                                R.string.value_citra_layout_option_topbottom,
-                                            ),
-                                            ExposedSetting.Value(
-                                                "side_by_side",
-                                                R.string.value_citra_layout_option_sidebyside,
-                                            ),
-                                        ),
-                                    ),
                                     ExposedSetting(
                                         "citra_resolution_factor",
                                         R.string.setting_citra_resolution_factor,
@@ -1418,7 +1396,7 @@ data class GameSystem(
                             supportedOnlyArchitectures = setOf("arm64-v8a"),
                         ),
                     ),
-                    uniqueExtensions = listOf("3ds"),
+                    uniqueExtensions = listOf("3ds", "cci", "cxi", "3dsx", "zcci", "zcxi"),
                     hasTouchScreen = true,
                 ),
             )

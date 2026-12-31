@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.feature.look.ConsoleKind
 import com.swordfish.lemuroid.app.mobile.feature.look.LookPanel
 import com.swordfish.lemuroid.app.shared.backup.SaveBackup
 import kotlinx.coroutines.CancellationException
@@ -34,7 +35,7 @@ fun LookDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.look_title)) },
-        text = { LookPanel(Modifier.verticalScroll(rememberScrollState())) },
+        text = { LookPanel(ConsoleKind.entries, Modifier.verticalScroll(rememberScrollState())) },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
 }

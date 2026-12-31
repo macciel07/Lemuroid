@@ -26,11 +26,13 @@ import com.swordfish.lemuroid.app.mobile.feature.game.console.ConsoleControls
 import com.swordfish.lemuroid.app.mobile.feature.game.console.ConsoleLayout
 import com.swordfish.lemuroid.app.mobile.feature.game.console.ConsoleLed
 import com.swordfish.lemuroid.app.mobile.feature.game.console.ConsoleShell
+import com.swordfish.lemuroid.app.mobile.feature.game.console.TouchScreen
 import com.swordfish.lemuroid.app.mobile.feature.look.Look
 import com.swordfish.lemuroid.app.shared.game.BaseGameScreenViewModel
 import com.swordfish.lemuroid.app.shared.game.GameSurface
 import com.swordfish.lemuroid.app.shared.settings.HapticFeedbackMode
 import com.swordfish.libretrodroid.session.LibretroDroidSession
+import com.swordfish.libretrodroid.session.ScreenRegion
 import com.swordfish.libretrodroid.session.SessionState
 import com.swordfish.touchinput.radial.sensors.TiltConfiguration
 import gg.padkit.PadKit
@@ -50,22 +52,30 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
         val cutoutTop = cutout.getTop(density).toFloat()
         val cutoutRight = cutout.getRight(density, LayoutDirection.Ltr).toFloat()
 
+        val kind = Look.kind
         val layout =
-            remember(window, density.density, cutoutLeft, cutoutTop, cutoutRight) {
-                ConsoleLayout.compute(window, density.density, cutoutLeft, cutoutTop, cutoutRight)
+            remember(kind, window, density.density, cutoutLeft, cutoutTop, cutoutRight) {
+                ConsoleLayout.compute(kind, window, density.density, cutoutLeft, cutoutTop, cutoutRight)
             }
 
         // Until the input devices are known we assume touch, so the console never pops in late.
         val touchControlsVisible by
             remember(viewModel) { viewModel.isTouchControllerVisible() }.collectAsState(true)
 
-        val gameArea = if (touchControlsVisible) layout.game else ConsoleLayout.fullScreenGame(window)
-        LaunchedEffect(gameArea, window) {
-            LibretroDroidSession.viewport = gameArea.toViewport(window)
+        val screens = if (touchControlsVisible) layout.screens else ConsoleLayout.screensOnly(kind, window)
+        LaunchedEffect(screens, window) {
+            if (kind.parts.isEmpty()) {
+                LibretroDroidSession.viewport = screens.first().toFractions(window)
+            } else {
+                LibretroDroidSession.screens =
+                    kind.parts.zip(screens) { part, screen ->
+                        ScreenRegion(part.toFractions(Size(1f, 1f)), screen.toFractions(window))
+                    }
+            }
         }
 
-        LaunchedEffect(Look.colors) {
-            LibretroDroidSession.colorProfile = Look.colors
+        LaunchedEffect(Look.pictureColors) {
+            LibretroDroidSession.colorProfile = Look.pictureColors
         }
 
         val tiltConfiguration =
@@ -96,7 +106,7 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             GameSurface(
                 modifier = Modifier.fillMaxSize(),
                 sessionState = gameState.session,
-                hasTouchScreen = viewModel.hasTouchScreen,
+                hasTouchScreen = false,
             )
 
             if (touchControlsVisible) {
@@ -139,9 +149,13 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                     },
                 )
             }
+
+            if (kind.parts.isNotEmpty() && gameState.session == SessionState.Ready) {
+                TouchScreen(screens.last(), window)
+            }
         }
     }
 }
 
-private fun Rect.toViewport(window: Size) =
+private fun Rect.toFractions(window: Size) =
     RectF(left / window.width, top / window.height, right / window.width, bottom / window.height)

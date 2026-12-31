@@ -88,27 +88,15 @@ class CoresSelection(
             emitAll(preference.asFlow())
         }.flowOn(Dispatchers.IO)
 
-    // TODO Also get rid of this when desmume is gone
     private fun getDefaultCoreConfigForSystem(system: GameSystem): SystemCoreConfig {
-        return when (system.id) {
-            SystemID.NDS -> {
-                val coreID =
-                    if (desmumeMigrationHandler.hasPendingDesmumeSaves()) {
-                        CoreID.DESMUME
-                    } else {
-                        CoreID.MELONDS
-                    }
-                system.systemCoreConfigs.first { it.coreID == coreID }
+        // These are the cores that ship inside the APK.
+        val coreID =
+            when (system.id) {
+                SystemID.NDS -> CoreID.MELONDS
+                SystemID.NINTENDO_3DS -> CoreID.AZAHAR
+                else -> return system.systemCoreConfigs.first()
             }
-            SystemID.NINTENDO_3DS -> {
-                val hasCitraData =
-                    listOf(directoriesManager.getSavesDirectory(), directoriesManager.getSystemDirectory())
-                        .any { File(it, "Citra").isDirectory }
-                val coreID = if (hasCitraData) CoreID.CITRA else CoreID.AZAHAR
-                system.systemCoreConfigs.first { it.coreID == coreID }
-            }
-            else -> system.systemCoreConfigs.first()
-        }
+        return system.systemCoreConfigs.first { it.coreID == coreID }
     }
 
     companion object {

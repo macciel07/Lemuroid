@@ -23,7 +23,8 @@ data class SessionConfig(
     // TODO... Refresh rate can change in the lifecycle of a session and should be dynamic.
     val refreshRate: Float,
     val colorProfile: ColorProfile = ColorProfile.VIVID,
-    val rewindEnabled: Boolean = false,
+    /** Steps between two states worth remembering, 0 for no rewind. Big states need more room between them. */
+    val rewindInterval: Int = 0,
     val language: String = Locale.getDefault().language,
 ) {
     enum class ColorProfile(internal val key: String) {

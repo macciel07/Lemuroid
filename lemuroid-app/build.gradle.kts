@@ -12,8 +12,10 @@ plugins {
 
 android {
     sourceSets.maybeCreate("freeDynamic").assets.srcDir(layout.buildDirectory.dir("generated/core-hashes").get().asFile)
-    // Índigo only plays GBA, so the mGBA core is the only one that goes into the APK.
-    sourceSets.maybeCreate("bundle").jniLibs.srcDir("$rootDir/lemuroid-cores/lemuroid_core_mgba/src/main/jniLibs")
+    // GBA, DS and 3DS: only the cores of these consoles go into the APK.
+    listOf("mgba", "melonds", "azahar").forEach { core ->
+        sourceSets.maybeCreate("bundle").jniLibs.srcDir("$rootDir/lemuroid-cores/lemuroid_core_$core/src/main/jniLibs")
+    }
     defaultConfig {
         val buildNumber = System.getenv("INDIGO_BUILD")?.toIntOrNull() ?: 1
         versionCode = buildNumber

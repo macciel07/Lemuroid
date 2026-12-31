@@ -3,6 +3,7 @@ package com.swordfish.lemuroid.app.mobile.feature.game.console
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import com.swordfish.lemuroid.app.mobile.feature.look.ConsoleKind
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -40,11 +41,30 @@ data class ConsoleLayout(
     val select: Rect,
     val start: Rect,
     val menu: Rect,
-    val rewind: Rect,
+    val rewind: Rect?,
     val fast: Rect,
     val speakers: List<Rect>,
     val hingeY: Float?,
+    /** The touch screen, on consoles that have one. */
+    val second: Rect? = null,
+    /** Null when both screens share [lens]. */
+    val secondLens: Rect? = null,
+    val stick: Rect? = null,
+    val leftTrigger: Rect? = null,
+    val rightTrigger: Rect? = null,
+    val fourButtons: Boolean = false,
 ) {
+    val screens: List<Rect> get() = listOfNotNull(game, second)
+    val lenses: List<Rect> get() = listOfNotNull(lens, secondLens)
+
+    /** The strip of glass with the name and the power light. */
+    val badge: Rect
+        get() {
+            val glass = secondLens ?: lens
+            val above = if (posture == ConsolePosture.CLASSIC) game else screens.last()
+            return Rect(above.left, above.bottom, above.right, glass.bottom)
+        }
+
     companion object {
         private const val GAME_WIDTH = 240f
         private const val GAME_HEIGHT = 160f
@@ -60,12 +80,18 @@ data class ConsoleLayout(
             return Size(GAME_WIDTH * scale, GAME_HEIGHT * scale)
         }
 
-        fun fullScreenGame(window: Size): Rect {
+        /** Only the screens, for when a gamepad is connected. */
+        fun screensOnly(
+            kind: ConsoleKind,
+            window: Size,
+        ): List<Rect> {
+            if (kind.screens.size > 1) return TwoScreenLayouts(kind, window).screensOnly()
             val size = gameSize(window.width, window.height)
-            return rect(round((window.width - size.width) / 2), round((window.height - size.height) / 2), size)
+            return listOf(rect(round((window.width - size.width) / 2), round((window.height - size.height) / 2), size))
         }
 
         fun compute(
+            kind: ConsoleKind,
             window: Size,
             density: Float,
             cutoutLeft: Float,
@@ -75,6 +101,15 @@ data class ConsoleLayout(
             val shortSide = min(window.width, window.height)
             val unfolded = shortSide / density >= UNFOLDED_MIN_DP
             val upright = window.height >= window.width
+            if (kind.screens.size > 1) {
+                val layouts = TwoScreenLayouts(kind, window)
+                return when {
+                    unfolded && upright -> layouts.open()
+                    unfolded -> layouts.clamshell(cutoutTop)
+                    upright -> layouts.cover(cutoutTop)
+                    else -> layouts.classic(cutoutLeft, cutoutRight)
+                }
+            }
             return when {
                 unfolded && upright -> open(window, cutoutTop)
                 unfolded -> clamshell(window, cutoutTop)

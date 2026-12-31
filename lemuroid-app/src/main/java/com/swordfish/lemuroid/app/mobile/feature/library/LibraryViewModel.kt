@@ -7,7 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.swordfish.lemuroid.app.shared.library.LibraryIndexScheduler
 import com.swordfish.lemuroid.app.shared.library.PendingOperationsMonitor
 import com.swordfish.lemuroid.app.shared.settings.StorageFrameworkPickerLauncher
-import com.swordfish.lemuroid.lib.library.SystemID
+import com.swordfish.lemuroid.app.mobile.feature.look.ConsoleKind
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,7 +30,16 @@ class LibraryViewModel(
         override fun <T : ViewModel> create(modelClass: Class<T>): T = LibraryViewModel(appContext, retrogradeDb) as T
     }
 
-    enum class Filter { ALL, FAVORITES, RECENT }
+    enum class Filter(
+        val kind: ConsoleKind? = null,
+    ) {
+        ALL,
+        GBA(ConsoleKind.GBA),
+        DS(ConsoleKind.DS),
+        N3DS(ConsoleKind.N3DS),
+        FAVORITES,
+        RECENT,
+    }
 
     data class UiState(
         val loaded: Boolean = false,
@@ -38,6 +47,8 @@ class LibraryViewModel(
         val games: List<Game> = emptyList(),
         val lastPlayed: Game? = null,
         val filter: Filter = Filter.ALL,
+        /** Consoles only get a chip once there is something to tell apart. */
+        val filters: List<Filter> = Filter.entries,
         val query: String = "",
         val scanning: Boolean = false,
     )
@@ -58,7 +69,7 @@ class LibraryViewModel(
 
     val state: StateFlow<UiState> =
         combine(
-            retrogradeDb.gameDao().observeBySystem(SystemID.GBA.dbname),
+            retrogradeDb.gameDao().observeBySystems(ConsoleKind.entries.map { it.systemId.dbname }),
             filter,
             query,
             PendingOperationsMonitor(appContext).anyLibraryOperationInProgress().onStart { emit(false) },
@@ -69,10 +80,16 @@ class LibraryViewModel(
                 games = select(games, filter, query.trim()),
                 lastPlayed = games.filter { it.lastPlayedAt != null }.maxByOrNull { it.lastPlayedAt ?: 0L },
                 filter = filter,
+                filters = availableFilters(games),
                 query = query,
                 scanning = scanning,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState())
+
+    private fun availableFilters(games: List<Game>): List<Filter> {
+        val systems = games.map { it.systemId }.toSet()
+        return Filter.entries.filter { it.kind == null || (systems.size > 1 && it.kind.systemId.dbname in systems) }
+    }
 
     private fun select(
         games: List<Game>,
@@ -82,6 +99,7 @@ class LibraryViewModel(
         val filtered =
             when (filter) {
                 Filter.ALL -> games
+                Filter.GBA, Filter.DS, Filter.N3DS -> games.filter { it.systemId == filter.kind?.systemId?.dbname }
                 Filter.FAVORITES -> games.filter { it.isFavorite }
                 Filter.RECENT -> games.filter { it.lastPlayedAt != null }.sortedByDescending { it.lastPlayedAt }
             }

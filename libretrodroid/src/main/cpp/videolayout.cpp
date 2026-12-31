@@ -204,7 +204,56 @@ void VideoLayout::updateRotation(float rotation) {
     updateBuffers();
 }
 
+void VideoLayout::updateRegions(std::vector<ScreenRegion> regions) {
+    this->regions = std::move(regions);
+    updateRegionBuffers();
+}
+
+void VideoLayout::updateRegionBuffers() {
+    regionVertices.clear();
+    regionCoordinates.clear();
+
+    for (const auto& region : regions) {
+        float left = region.destination.getX() * 2.0F - 1.0F;
+        float right = left + region.destination.getWidth() * 2.0F;
+        float top = 1.0F - region.destination.getY() * 2.0F;
+        float bottom = top - region.destination.getHeight() * 2.0F;
+
+        float u0 = region.source.getX();
+        float u1 = u0 + region.source.getWidth();
+        float v0 = region.source.getY();
+        float v1 = v0 + region.source.getHeight();
+        if (bottomLeftOrigin) {
+            v0 = 1.0F - v0;
+            v1 = 1.0F - v1;
+        }
+
+        regionVertices.insert(regionVertices.end(), {
+            left, top, left, bottom, right, top,
+            right, top, left, bottom, right, bottom
+        });
+        regionCoordinates.insert(regionCoordinates.end(), {
+            u0, v0, u0, v1, u1, v0,
+            u1, v0, u0, v1, u1, v1
+        });
+    }
+}
+
 std::pair<float, float> VideoLayout::getRelativePosition(float touchX, float touchY) {
+    if (!regions.empty()) {
+        const auto& source = regions.back().source;
+        const auto& destination = regions.back().destination;
+        float x = ((touchX + 1.0F) / 2.0F - destination.getX()) / destination.getWidth();
+        float y = ((touchY + 1.0F) / 2.0F - destination.getY()) / destination.getHeight();
+        if (x < 0.0F || x > 1.0F || y < 0.0F || y > 1.0F) {
+            return {-10.0f, -10.0f};
+        }
+        return {
+            source.getX() + x * source.getWidth(),
+            source.getY() + y * source.getHeight()
+        };
+    }
+
     float xMin = std::numeric_limits<float>::max();
     float xMax = std::numeric_limits<float>::lowest();
     float yMin = std::numeric_limits<float>::max();

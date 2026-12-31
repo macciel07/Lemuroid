@@ -565,12 +565,31 @@ JNIEXPORT jint JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_getUsedSen
     return (jint) Environment::getInstance().getUsedSensors();
 }
 
-JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_setRewindEnabled(
+JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_setRewindInterval(
     JNIEnv* env,
     jclass obj,
-    jboolean enabled
+    jint interval
 ) {
-    LibretroDroid::getInstance().setRewindEnabled(enabled);
+    LibretroDroid::getInstance().setRewindInterval((unsigned) interval);
+}
+
+JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_setScreenRegions(
+    JNIEnv* env,
+    jclass obj,
+    jfloatArray values
+) {
+    // Eight numbers per region: x, y, width and height of the source, then of the destination.
+    std::vector<jfloat> numbers(env->GetArrayLength(values));
+    env->GetFloatArrayRegion(values, 0, (jsize) numbers.size(), numbers.data());
+
+    std::vector<ScreenRegion> regions;
+    for (size_t i = 0; i + 7 < numbers.size(); i += 8) {
+        regions.push_back({
+            Rect(numbers[i], numbers[i + 1], numbers[i + 2], numbers[i + 3]),
+            Rect(numbers[i + 4], numbers[i + 5], numbers[i + 6], numbers[i + 7])
+        });
+    }
+    LibretroDroid::getInstance().setScreenRegions(std::move(regions));
 }
 
 JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_setRewinding(

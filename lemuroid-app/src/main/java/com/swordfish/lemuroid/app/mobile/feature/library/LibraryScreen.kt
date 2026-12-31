@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -79,6 +80,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.game.console.ConsoleColors
+import com.swordfish.lemuroid.app.mobile.feature.look.ConsoleKind
+import com.swordfish.lemuroid.app.mobile.feature.look.Look
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 
 private val WIDE_BREAKPOINT = 600.dp
@@ -99,7 +102,13 @@ fun LibraryScreen(
     var launching by remember { mutableStateOf<Game?>(null) }
     val context = LocalContext.current
 
-    val onLaunch = { game: Game -> if (launching == null) launching = game }
+    val onLaunch = { game: Game ->
+        if (launching == null) {
+            // From here on the console on screen is the one this game belongs to.
+            Look.kind = ConsoleKind.of(game.systemId)
+            launching = game
+        }
+    }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         if (!state.loaded) return@Surface
@@ -122,7 +131,10 @@ fun LibraryScreen(
             val launchedAt = remember(game) { mutableStateOf(resumes) }
             LaunchedEffect(resumes) {
                 if (launchedAt.value == 0) launchedAt.value = resumes
-                if (resumes > launchedAt.value) launching = null
+                if (resumes > launchedAt.value) {
+                    launching = null
+                    Look.kind = ConsoleKind.GBA
+                }
             }
         }
     }
@@ -402,10 +414,10 @@ private fun FilterChips(
     viewModel: LibraryViewModel,
 ) {
     Row(
-        modifier = Modifier.padding(top = 4.dp),
+        modifier = Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        LibraryViewModel.Filter.entries.forEach { filter ->
+        state.filters.forEach { filter ->
             FilterChip(
                 selected = state.filter == filter,
                 onClick = { viewModel.setFilter(filter) },
@@ -419,6 +431,9 @@ private fun FilterChips(
 private fun LibraryViewModel.Filter.label(): Int =
     when (this) {
         LibraryViewModel.Filter.ALL -> R.string.library_filter_all
+        LibraryViewModel.Filter.GBA -> R.string.console_gba
+        LibraryViewModel.Filter.DS -> R.string.console_ds
+        LibraryViewModel.Filter.N3DS -> R.string.console_3ds
         LibraryViewModel.Filter.FAVORITES -> R.string.favorites
         LibraryViewModel.Filter.RECENT -> R.string.library_filter_recent
     }
