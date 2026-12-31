@@ -356,7 +356,7 @@ private fun SmallKey(
                     textMeasurer.measure(
                         label,
                         TextStyle(
-                            color = ConsoleColors.Engraved,
+                            color = ConsoleColors.Highlight,
                             fontSize = (9.5f * u).toSp(),
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.12.em,
