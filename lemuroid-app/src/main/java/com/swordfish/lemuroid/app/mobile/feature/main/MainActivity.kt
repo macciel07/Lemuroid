@@ -259,6 +259,7 @@ class MainActivity :
                             openingGame = openingGameState.value,
                             onGameClick = onGameClick,
                             onGameLongClick = onGameLongClick,
+                            onFavoriteToggle = onGameFavoriteToggle,
                             onOpenSettings = { navController.navigateToRoute(MainRoute.SETTINGS) },
                         )
                     }

@@ -20,6 +20,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
+import com.swordfish.lemuroid.app.mobile.feature.game.console.ConsoleBoot
 import com.swordfish.lemuroid.app.mobile.feature.game.console.ConsoleColors
 import com.swordfish.lemuroid.app.mobile.feature.game.console.ConsoleControls
 import com.swordfish.lemuroid.app.mobile.feature.game.console.ConsoleLayout
@@ -118,6 +119,7 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                     )
 
                 ConsoleShell(layout)
+                ConsoleBoot(layout, visible = !running)
                 ConsoleLed(layout, ledColor)
                 ConsoleControls(
                     layout = layout,

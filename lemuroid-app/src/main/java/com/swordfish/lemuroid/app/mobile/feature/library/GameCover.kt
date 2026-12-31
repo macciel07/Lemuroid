@@ -100,10 +100,14 @@ fun GameCover(
     }
 }
 
+/** The two colors of a title, always the same ones. */
+fun coverColors(game: Game): Pair<Color, Color> =
+    FALLBACK_PALETTE[Math.floorMod(game.titleWithoutTags.hashCode(), FALLBACK_PALETTE.size)]
+
 /** Every game gets a cover: without art we print one, always with the same colors for the same title. */
 @Composable
 private fun DrawnCover(game: Game) {
-    val (light, dark) = FALLBACK_PALETTE[Math.floorMod(game.titleWithoutTags.hashCode(), FALLBACK_PALETTE.size)]
+    val (light, dark) = coverColors(game)
     Box(
         modifier =
             Modifier

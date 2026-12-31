@@ -13,6 +13,7 @@ import com.swordfish.lemuroid.lib.library.db.entity.Game
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -40,6 +41,17 @@ class LibraryViewModel(
         val query: String = "",
         val scanning: Boolean = false,
     )
+
+    private val preferences = appContext.getSharedPreferences("indigo_ui", Context.MODE_PRIVATE)
+    private val shelfState = MutableStateFlow(preferences.getBoolean(KEY_SHELF, false))
+
+    /** Shelf shows every cover in a grid, otherwise one game at a time takes the stage. */
+    val shelf = shelfState.asStateFlow()
+
+    fun setShelf(value: Boolean) {
+        shelfState.value = value
+        preferences.edit().putBoolean(KEY_SHELF, value).apply()
+    }
 
     private val filter = MutableStateFlow(Filter.ALL)
     private val query = MutableStateFlow("")
@@ -90,5 +102,9 @@ class LibraryViewModel(
 
     fun pickFolder(context: Context) {
         StorageFrameworkPickerLauncher.pickFolder(context)
+    }
+
+    private companion object {
+        const val KEY_SHELF = "shelf"
     }
 }

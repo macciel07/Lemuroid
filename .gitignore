@@ -17,3 +17,8 @@ project.properties
 .externalNativeBuild
 local.properties
 release.jks
+
+# Checked out by the build
+/libretrodroid/src/main/cpp/oboe
+/libretrodroid/src/main/cpp/libretro
+/libretrodroid/.cxx

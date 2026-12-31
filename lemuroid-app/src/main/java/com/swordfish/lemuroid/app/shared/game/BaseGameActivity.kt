@@ -167,6 +167,9 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                 },
             )
             launchOnState(Lifecycle.State.RESUMED) {
+                CartridgeSensors(this@BaseGameActivity).run()
+            }
+            launchOnState(Lifecycle.State.RESUMED) {
                 baseGameScreenViewModel.updateCoreVariables()
                 baseGameScreenViewModel.processRumbleEvents()
             }

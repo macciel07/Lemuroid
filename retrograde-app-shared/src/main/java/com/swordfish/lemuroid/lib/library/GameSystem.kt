@@ -636,6 +636,11 @@ data class GameSystem(
                                         ),
                                     ),
                                 ),
+                            defaultSettings =
+                                listOf(
+                                    // Boktai reads the real light around the phone.
+                                    CoreVariable("mgba_solar_sensor_level", "sensor"),
+                                ),
                             rumbleSupported = true,
                             controllerConfigs =
                                 hashMapOf(

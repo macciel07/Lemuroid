@@ -274,4 +274,9 @@
         <item quantity="one">%d game</item>
         <item quantity="other">%d games</item>
     </plurals>
+    <string name="library_play">Play</string>
+    <string name="library_options">Options</string>
+    <string name="library_last_played">Last played</string>
+    <string name="library_view_stage">One game at a time</string>
+    <string name="library_view_shelf">All covers</string>
 </resources>

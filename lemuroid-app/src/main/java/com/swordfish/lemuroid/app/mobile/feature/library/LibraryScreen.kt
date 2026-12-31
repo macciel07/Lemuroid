@@ -38,9 +38,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ViewCarousel
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -53,8 +55,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -78,6 +82,7 @@ import com.swordfish.lemuroid.app.mobile.feature.game.console.ConsoleColors
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 
 private val WIDE_BREAKPOINT = 600.dp
+private val COMPACT_HEIGHT = 440.dp
 
 @Composable
 fun LibraryScreen(
@@ -85,68 +90,147 @@ fun LibraryScreen(
     openingGame: Game?,
     onGameClick: (Game) -> Unit,
     onGameLongClick: (Game) -> Unit,
+    onFavoriteToggle: (Game, Boolean) -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
+    val shelfMode by viewModel.shelf.collectAsState()
+    val shelf = shelfMode || state.query.isNotBlank()
+    var launching by remember { mutableStateOf<Game?>(null) }
     val context = LocalContext.current
 
+    val onLaunch = { game: Game -> if (launching == null) launching = game }
+
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        BoxWithConstraints(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to ConsoleColors.ShellDark.copy(alpha = 0.55f),
-                            0.4f to Color.Transparent,
-                        ),
-                    ).windowInsetsPadding(WindowInsets.safeDrawing),
-        ) {
-            val wide = maxWidth >= WIDE_BREAKPOINT
-            when {
-                !state.loaded -> Unit
-                state.total == 0 ->
-                    EmptyLibrary(
-                        scanning = state.scanning,
-                        onPickFolder = { viewModel.pickFolder(context) },
-                    )
-                wide ->
-                    Row(Modifier.fillMaxSize()) {
-                        state.lastPlayed?.let { game ->
-                            FeaturedPane(
-                                game = game,
-                                modifier = Modifier.width(252.dp).fillMaxHeight(),
-                                onClick = { onGameClick(game) },
-                                onLongClick = { onGameLongClick(game) },
-                            )
-                        }
-                        LibraryGrid(
-                            state = state,
-                            viewModel = viewModel,
-                            minCell = 118,
-                            featured = null,
-                            openingGame = openingGame,
-                            onGameClick = onGameClick,
-                            onGameLongClick = onGameLongClick,
-                            onOpenSettings = onOpenSettings,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                else ->
-                    LibraryGrid(
-                        state = state,
-                        viewModel = viewModel,
-                        minCell = 100,
-                        featured = state.lastPlayed,
-                        openingGame = openingGame,
-                        onGameClick = onGameClick,
-                        onGameLongClick = onGameLongClick,
-                        onOpenSettings = onOpenSettings,
-                        modifier = Modifier.fillMaxSize(),
-                    )
+        if (!state.loaded) return@Surface
+
+        if (state.total == 0) {
+            Box(Modifier.fillMaxSize().libraryBackground().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                EmptyLibrary(scanning = state.scanning, onPickFolder = { viewModel.pickFolder(context) })
+            }
+        } else if (shelf) {
+            Shelf(state, viewModel, openingGame, onLaunch, onGameLongClick, onOpenSettings)
+        } else {
+            Stage(state, viewModel, openingGame, onLaunch, onGameLongClick, onFavoriteToggle, onOpenSettings)
+        }
+
+        launching?.let { game ->
+            CartridgeLaunch(game, onFinished = { onGameClick(game) })
+
+            // The game covers this screen; by the time the player is back the console is gone.
+            val resumes by rememberResumeCount()
+            val launchedAt = remember(game) { mutableStateOf(resumes) }
+            LaunchedEffect(resumes) {
+                if (launchedAt.value == 0) launchedAt.value = resumes
+                if (resumes > launchedAt.value) launching = null
             }
         }
     }
+}
+
+private fun Modifier.libraryBackground(): Modifier =
+    background(
+        Brush.verticalGradient(
+            0f to ConsoleColors.ShellDark.copy(alpha = 0.55f),
+            0.4f to Color.Transparent,
+        ),
+    )
+
+@Composable
+private fun Stage(
+    state: LibraryViewModel.UiState,
+    viewModel: LibraryViewModel,
+    openingGame: Game?,
+    onPlay: (Game) -> Unit,
+    onOptions: (Game) -> Unit,
+    onFavoriteToggle: (Game, Boolean) -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    // Each filter keeps its own place in the line.
+    key(state.filter) {
+        val pager = rememberStagePager(state.games, state.lastPlayed)
+        Box(Modifier.fillMaxSize()) {
+            StageBackdrop(state.games.getOrNull(pager.settledPage))
+            BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                Column(Modifier.fillMaxSize()) {
+                    LibraryHeader(state, viewModel, onOpenSettings, compact = maxHeight < COMPACT_HEIGHT)
+                    ScanProgress(state.scanning || openingGame != null)
+                    if (state.games.isEmpty()) {
+                        NothingHere()
+                    } else {
+                        GameStage(
+                            games = state.games,
+                            pager = pager,
+                            onPlay = onPlay,
+                            onOptions = onOptions,
+                            onFavoriteToggle = onFavoriteToggle,
+                            showIndex =
+                                state.filter != LibraryViewModel.Filter.RECENT &&
+                                    this@BoxWithConstraints.maxHeight >= COMPACT_HEIGHT,
+                            modifier = Modifier.fillMaxWidth().weight(1f),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Shelf(
+    state: LibraryViewModel.UiState,
+    viewModel: LibraryViewModel,
+    openingGame: Game?,
+    onGameClick: (Game) -> Unit,
+    onGameLongClick: (Game) -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    BoxWithConstraints(
+        Modifier.fillMaxSize().libraryBackground().windowInsetsPadding(WindowInsets.safeDrawing),
+    ) {
+        val wide = maxWidth >= WIDE_BREAKPOINT
+        val compact = maxHeight < COMPACT_HEIGHT
+        Row(Modifier.fillMaxSize()) {
+            val lastPlayed = state.lastPlayed
+            if (wide && !compact && lastPlayed != null) {
+                FeaturedPane(
+                    game = lastPlayed,
+                    modifier = Modifier.width(252.dp).fillMaxHeight(),
+                    onClick = { onGameClick(lastPlayed) },
+                    onLongClick = { onGameLongClick(lastPlayed) },
+                )
+            }
+            LibraryGrid(
+                state = state,
+                viewModel = viewModel,
+                minCell = if (wide) 118 else 100,
+                featured = if (wide) null else lastPlayed,
+                compact = compact,
+                openingGame = openingGame,
+                onGameClick = onGameClick,
+                onGameLongClick = onGameLongClick,
+                onOpenSettings = onOpenSettings,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ScanProgress(visible: Boolean) {
+    AnimatedVisibility(visible) {
+        LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(3.dp))
+    }
+}
+
+@Composable
+private fun NothingHere() {
+    Text(
+        text = stringResource(R.string.library_nothing_here),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
+        textAlign = TextAlign.Center,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable
@@ -155,6 +239,7 @@ private fun LibraryGrid(
     viewModel: LibraryViewModel,
     minCell: Int,
     featured: Game?,
+    compact: Boolean,
     openingGame: Game?,
     onGameClick: (Game) -> Unit,
     onGameLongClick: (Game) -> Unit,
@@ -162,11 +247,8 @@ private fun LibraryGrid(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
-        LibraryHeader(state, viewModel, onOpenSettings)
-
-        AnimatedVisibility(state.scanning || openingGame != null) {
-            LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(3.dp))
-        }
+        LibraryHeader(state, viewModel, onOpenSettings, compact)
+        ScanProgress(state.scanning || openingGame != null)
 
         LazyVerticalGrid(
             modifier = Modifier.fillMaxWidth().weight(1f),
@@ -186,12 +268,7 @@ private fun LibraryGrid(
             }
             if (state.games.isEmpty()) {
                 item(key = "nothing", span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
-                        text = stringResource(R.string.library_nothing_here),
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    NothingHere()
                 }
             }
             items(state.games, key = { it.id }) { game ->
@@ -211,8 +288,10 @@ private fun LibraryHeader(
     state: LibraryViewModel.UiState,
     viewModel: LibraryViewModel,
     onOpenSettings: () -> Unit,
+    compact: Boolean,
 ) {
     val context = LocalContext.current
+    val shelf by viewModel.shelf.collectAsState()
     var searching by rememberSaveable { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     val closeSearch = {
@@ -238,6 +317,10 @@ private fun LibraryHeader(
                 }
             } else {
                 Column(Modifier.weight(1f)) {
+                    if (compact) {
+                        FilterChips(state, viewModel)
+                        return@Column
+                    }
                     Text(
                         text = "ÍNDIGO",
                         style = MaterialTheme.typography.titleLarge,
@@ -248,6 +331,12 @@ private fun LibraryHeader(
                         text = pluralStringResource(R.plurals.library_game_count, state.total, state.total),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = { viewModel.setShelf(!shelf) }) {
+                    Icon(
+                        if (shelf) Icons.Default.ViewCarousel else Icons.Default.GridView,
+                        stringResource(if (shelf) R.string.library_view_stage else R.string.library_view_shelf),
                     )
                 }
                 IconButton(onClick = { searching = true }) {
@@ -283,18 +372,26 @@ private fun LibraryHeader(
                 }
             }
         }
-        Row(
-            modifier = Modifier.padding(top = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            LibraryViewModel.Filter.entries.forEach { filter ->
-                FilterChip(
-                    selected = state.filter == filter,
-                    onClick = { viewModel.setFilter(filter) },
-                    label = { Text(stringResource(filter.label())) },
-                    shape = CircleShape,
-                )
-            }
+        if (!compact) FilterChips(state, viewModel)
+    }
+}
+
+@Composable
+private fun FilterChips(
+    state: LibraryViewModel.UiState,
+    viewModel: LibraryViewModel,
+) {
+    Row(
+        modifier = Modifier.padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        LibraryViewModel.Filter.entries.forEach { filter ->
+            FilterChip(
+                selected = state.filter == filter,
+                onClick = { viewModel.setFilter(filter) },
+                label = { Text(stringResource(filter.label())) },
+                shape = CircleShape,
+            )
         }
     }
 }

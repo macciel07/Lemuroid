@@ -1,7 +1,9 @@
 package com.swordfish.lemuroid.app.shared.game.viewmodel
 
 import android.content.Context
+import android.graphics.Bitmap
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.shared.game.LastScreens
 import com.swordfish.lemuroid.app.mobile.feature.settings.SettingsManager
 import com.swordfish.lemuroid.common.graphics.GraphicsUtils
 import com.swordfish.lemuroid.lib.library.GameSystem
@@ -32,6 +34,7 @@ class GameViewModelSaves(
     data class SaveSnapshot(
         val sram: ByteArray,
         val autoSave: SaveState?,
+        val screen: Bitmap?,
     )
 
     suspend fun saveSlot(index: Int) {
@@ -73,7 +76,11 @@ class GameViewModelSaves(
     suspend fun captureSaveSnapshot(): SaveSnapshot {
         val sramState = LibretroDroidSession.serializeSRAM()
         val autoSaveState = if (isAutoSaveEnabled()) getCurrentSaveState() else null
-        return SaveSnapshot(sramState, autoSaveState)
+        val screen =
+            runCatching { LibretroDroidSession.takeScreenshot(LastScreens.WIDTH, LastScreens.HEIGHT) }
+                .onFailure { Timber.w(it, "Could not capture the last screen") }
+                .getOrNull()
+        return SaveSnapshot(sramState, autoSaveState, screen)
     }
 
     suspend fun writeSaveSnapshot(snapshot: SaveSnapshot) {
@@ -85,6 +92,7 @@ class GameViewModelSaves(
             snapshot.autoSave != null,
         )
         savesManager.setSaveRAM(game, snapshot.sram)
+        snapshot.screen?.let { LastScreens.store(appContext, game.id, it) }
         snapshot.autoSave?.let { statesManager.setAutoSave(game, systemCoreConfig.coreID, it) }
     }
 

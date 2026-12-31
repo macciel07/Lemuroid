@@ -29,6 +29,18 @@ jobs:
           path: lemuroid-cores
           sparse-checkout: lemuroid_core_mgba
 
+      - uses: actions/checkout@v4
+        with:
+          repository: google/oboe
+          ref: b15f5e39c01a7ada306d959e5129620b145fb8b4
+          path: libretrodroid/src/main/cpp/oboe
+
+      - uses: actions/checkout@v4
+        with:
+          repository: libretro/libretro-common
+          ref: b0c348ea5543c4d7fb0bc479258aa6988b20c0c9
+          path: libretrodroid/src/main/cpp/libretro/libretro-common
+
       - uses: actions/setup-java@v4
         with:
           java-version: "17"

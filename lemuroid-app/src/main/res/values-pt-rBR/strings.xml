@@ -200,4 +200,9 @@
     <string name="game_edit_pick_artwork">Escolher imagem</string>
     <string name="game_edit_restore">Restaurar padrão</string>
     <string name="game_edit_save">Salvar</string>
+    <string name="library_play">Jogar</string>
+    <string name="library_options">Opções</string>
+    <string name="library_last_played">Jogado pela última vez</string>
+    <string name="library_view_stage">Um jogo por vez</string>
+    <string name="library_view_shelf">Todas as capas</string>
 </resources>
