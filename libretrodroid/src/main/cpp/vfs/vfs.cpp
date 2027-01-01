@@ -37,10 +37,10 @@ namespace {
 // The files of the games are only ever read, often in small pieces all over the place. Going through buffered files
 // costs several trips to the system for each piece, so these are read straight from their position. The regular
 // implementation never sees them.
-constexpr auto DIRECT_FILE = static_cast<enum vfs_scheme>(0x49);
+constexpr unsigned DIRECT_FILE = 0x49440000;
 
 bool isDirect(const struct retro_vfs_file_handle* stream) {
-    return stream != nullptr && stream->scheme == DIRECT_FILE;
+    return stream != nullptr && stream->hints == DIRECT_FILE;
 }
 
 int64_t readDirect(struct retro_vfs_file_handle* stream, void* data, uint64_t length) {
@@ -301,7 +301,7 @@ struct retro_vfs_file_handle* VFS::virtualOpen(const char *path, unsigned int mo
     stream->hints = hints;
     stream->size = statBuffer.st_size;
     stream->orig_path = strdup(virtualFile->getFileName().data());
-    stream->scheme = DIRECT_FILE;
+    stream->hints = DIRECT_FILE;
 
     return stream;
 }
