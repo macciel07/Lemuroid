@@ -162,7 +162,7 @@ bool Environment::environment_handle_set_hw_render(struct retro_hw_render_callba
     hw_context_destroy = hw_render_callback->context_destroy;
     hw_context_reset = hw_render_callback->context_reset;
     hw_render_callback->get_current_framebuffer = callback_get_current_framebuffer;
-    hw_render_callback->get_proc_address = &BackgroundShaders::getProcAddress;
+    hw_render_callback->get_proc_address = &libretrodroid::BackgroundShaders::getProcAddress;
 
     return true;
 }
