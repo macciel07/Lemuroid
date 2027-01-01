@@ -10,11 +10,13 @@ import com.swordfish.lemuroid.app.shared.settings.StorageFrameworkPickerLauncher
 import com.swordfish.lemuroid.app.mobile.feature.look.ConsoleKind
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.lib.library.db.entity.Game
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 
@@ -53,6 +55,15 @@ class LibraryViewModel(
         val filters: List<Filter> = Filter.entries,
         val query: String = "",
         val scanning: Boolean = false,
+        /** Oldest first, or by name. */
+        val byYear: Boolean = true,
+        /** By game id, without the games nobody knows the year of. */
+        val years: Map<Int, Int> = emptyMap(),
+    )
+
+    private class Collection(
+        val games: List<Game>,
+        val dates: Map<Int, Int>,
     )
 
     private val preferences = appContext.getSharedPreferences("indigo_ui", Context.MODE_PRIVATE)
@@ -66,25 +77,45 @@ class LibraryViewModel(
         preferences.edit().putBoolean(KEY_SHELF, value).apply()
     }
 
+    private val byYear = MutableStateFlow(preferences.getBoolean(KEY_BY_YEAR, true))
+
+    fun setByYear(value: Boolean) {
+        byYear.value = value
+        preferences.edit().putBoolean(KEY_BY_YEAR, value).apply()
+    }
+
+    private val collection =
+        combine(
+            retrogradeDb.gameDao().observeBySystems(ConsoleKind.entries.map { it.systemId.dbname }),
+            ReleaseDates.typedYears(appContext),
+        ) { games, typedYears ->
+            val dates = games.mapNotNull { game -> ReleaseDates.find(appContext, game, typedYears)?.let { game.id to it } }
+            Collection(games, dates.toMap())
+        }.flowOn(Dispatchers.Default)
+
     private val filter = MutableStateFlow(Filter.ALL)
     private val query = MutableStateFlow("")
 
     val state: StateFlow<UiState> =
         combine(
-            retrogradeDb.gameDao().observeBySystems(ConsoleKind.entries.map { it.systemId.dbname }),
+            collection,
             filter,
             query,
             PendingOperationsMonitor(appContext).anyLibraryOperationInProgress().onStart { emit(false) },
-        ) { games, filter, query, scanning ->
+            byYear,
+        ) { collection, filter, query, scanning, byYear ->
+            val games = collection.games
             UiState(
                 loaded = true,
                 total = games.size,
-                games = select(games, filter, query.trim()),
+                games = select(collection, filter, query.trim(), byYear),
                 lastPlayed = games.filter { it.lastPlayedAt != null }.maxByOrNull { it.lastPlayedAt ?: 0L },
                 filter = filter,
                 filters = availableFilters(games),
                 query = query,
                 scanning = scanning,
+                byYear = byYear,
+                years = collection.dates.mapValues { it.value / 100 },
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState())
 
@@ -94,10 +125,18 @@ class LibraryViewModel(
     }
 
     private fun select(
-        games: List<Game>,
+        collection: Collection,
         filter: Filter,
         query: String,
+        byYear: Boolean,
     ): List<Game> {
+        // Names stay in order within the same month, and games without a year close the line.
+        val games =
+            if (byYear) {
+                collection.games.sortedBy { collection.dates[it.id] ?: Int.MAX_VALUE }
+            } else {
+                collection.games
+            }
         val filtered =
             when (filter) {
                 Filter.ALL -> games
@@ -126,5 +165,6 @@ class LibraryViewModel(
 
     private companion object {
         const val KEY_SHELF = "shelf"
+        const val KEY_BY_YEAR = "by_year"
     }
 }

@@ -159,7 +159,7 @@ private fun Stage(
     onOpenSettings: () -> Unit,
 ) {
     // Each filter keeps its own place in the line.
-    key(state.filter) {
+    key(state.filter, state.byYear) {
         val pager = rememberStagePager(state.games, state.lastPlayed)
         Box(Modifier.fillMaxSize()) {
             StageBackdrop(state.games.getOrNull(pager.settledPage))
@@ -173,6 +173,8 @@ private fun Stage(
                     } else {
                         GameStage(
                             games = state.games,
+                            years = state.years,
+                            byYear = state.byYear,
                             pager = pager,
                             onPlay = onPlay,
                             onOptions = onOptions,
@@ -283,15 +285,57 @@ private fun LibraryGrid(
                     NothingHere()
                 }
             }
-            items(state.games, key = { it.id }) { game ->
-                GameTile(
-                    modifier = Modifier.animateItem(),
-                    game = game,
-                    onClick = { onGameClick(game) },
-                    onLongClick = { onGameLongClick(game) },
-                )
+            val chapters =
+                if (state.byYear && state.query.isBlank() && state.filter != LibraryViewModel.Filter.RECENT) {
+                    state.games.groupBy { state.years[it.id] }
+                } else {
+                    null
+                }
+            (chapters?.values ?: listOf(state.games)).forEach { games ->
+                if (chapters != null && games.isNotEmpty()) {
+                    val year = state.years[games.first().id]
+                    item(key = "year-$year", span = { GridItemSpan(maxLineSpan) }) { YearTitle(year, games.size) }
+                }
+                items(games, key = { it.id }) { game ->
+                    GameTile(
+                        modifier = Modifier.animateItem(),
+                        game = game,
+                        onClick = { onGameClick(game) },
+                        onLongClick = { onGameLongClick(game) },
+                    )
+                }
             }
         }
+    }
+}
+
+/** A new chapter of the collection. */
+@Composable
+private fun YearTitle(
+    year: Int?,
+    count: Int,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = year?.toString() ?: stringResource(R.string.library_no_year),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+        )
+        Spacer(
+            Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(Brush.horizontalGradient(listOf(ConsoleColors.Highlight.copy(alpha = 0.5f), Color.Transparent))),
+        )
+        Text(
+            text = count.toString(),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -365,6 +409,15 @@ private fun LibraryHeader(
                         Icon(Icons.Default.MoreVert, stringResource(R.string.title_settings))
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(stringResource(if (state.byYear) R.string.library_sort_name else R.string.library_sort_year))
+                            },
+                            onClick = {
+                                menuOpen = false
+                                viewModel.setByYear(!state.byYear)
+                            },
+                        )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.look_title)) },
                             onClick = {

@@ -7,12 +7,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,13 +24,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.look.ConsoleKind
 import com.swordfish.lemuroid.app.mobile.feature.look.LookPanel
 import com.swordfish.lemuroid.app.shared.backup.SaveBackup
+import com.swordfish.lemuroid.lib.library.db.entity.Game
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 @Composable
@@ -125,5 +133,43 @@ fun BackupDialog(onDismiss: () -> Unit) {
         confirmButton = {
             TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.close)) }
         },
+    )
+}
+
+/** For the games the tables do not know, like translations and hacks. Left empty, the table decides again. */
+@Composable
+fun YearDialog(
+    game: Game,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    var text by remember { mutableStateOf("") }
+    LaunchedEffect(game.id) {
+        val typed = ReleaseDates.typedYears(context).first()
+        text = withContext(Dispatchers.Default) { ReleaseDates.find(context, game, typed)?.let { it / 100 } }?.toString().orEmpty()
+    }
+    val year = text.toIntOrNull()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.library_year)) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { value -> text = value.filter(Char::isDigit).take(4) },
+                singleLine = true,
+                label = { Text(game.titleWithoutTags) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                enabled = text.isEmpty() || year in 1980..2100,
+                onClick = {
+                    ReleaseDates.setYear(context, game, year)
+                    onDismiss()
+                },
+            ) { Text(stringResource(R.string.ok)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

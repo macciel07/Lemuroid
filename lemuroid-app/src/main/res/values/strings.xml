@@ -321,4 +321,8 @@
     <string name="shell_kiwi">Kiwi</string>
     <string name="game_menu_performance">Performance</string>
     <string name="game_menu_performance_numbers">%1$d ms per frame on average (up to 16 is smooth), %2$d ms at worst. %3$d hitches. %4$d KB of effects saved.</string>
+    <string name="library_year">Release year</string>
+    <string name="library_no_year">Year unknown</string>
+    <string name="library_sort_name">Order by name</string>
+    <string name="library_sort_year">Order by year</string>
 </resources>

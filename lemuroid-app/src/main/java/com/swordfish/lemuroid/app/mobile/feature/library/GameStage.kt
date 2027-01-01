@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.PagerState
@@ -49,9 +50,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,7 +73,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -151,6 +156,8 @@ fun StageBackdrop(game: Game?) {
 @Composable
 fun GameStage(
     games: List<Game>,
+    years: Map<Int, Int>,
+    byYear: Boolean,
     pager: PagerState,
     onPlay: (Game) -> Unit,
     onOptions: (Game) -> Unit,
@@ -178,6 +185,7 @@ fun GameStage(
                     CoverFlow(games, pager, cover, tilt, onPlay, onOptions, Modifier.weight(1.15f).fillMaxHeight())
                     GameInfo(
                         game = game,
+                        year = years[game.id],
                         centered = false,
                         showLastScreen = stageHeight > 330.dp,
                         onPlay = onPlay,
@@ -192,6 +200,7 @@ fun GameStage(
                     CoverFlow(games, pager, cover, tilt, onPlay, onOptions, Modifier.fillMaxWidth().weight(1f))
                     GameInfo(
                         game = game,
+                        year = years[game.id],
                         centered = true,
                         showLastScreen = stageHeight > 560.dp,
                         onPlay = onPlay,
@@ -203,7 +212,9 @@ fun GameStage(
             }
         }
         if (showIndex && games.size >= INDEX_MIN_GAMES) {
-            LetterIndex(games, pager)
+            StageIndex(games, pager) { game ->
+                if (byYear) years[game.id]?.let { "%02d".format(it % 100) } ?: "?" else initial(game).toString()
+            }
         } else {
             Spacer(Modifier.height(12.dp))
         }
@@ -342,6 +353,7 @@ private fun Reflection(
 @Composable
 private fun GameInfo(
     game: Game,
+    year: Int?,
     centered: Boolean,
     showLastScreen: Boolean,
     onPlay: (Game) -> Unit,
@@ -352,13 +364,13 @@ private fun GameInfo(
     val horizontal = if (centered) Alignment.CenterHorizontally else Alignment.Start
     Column(modifier, horizontalAlignment = horizontal) {
         AnimatedContent(
-            targetState = game,
-            contentKey = { it.id },
+            targetState = game to year,
+            contentKey = { it.first.id },
             transitionSpec = {
                 (fadeIn(tween(260)) + slideInVertically(tween(260)) { it / 6 }) togetherWith fadeOut(tween(120))
             },
             label = "info",
-        ) { shown ->
+        ) { (shown, shownYear) ->
             Column(Modifier.fillMaxWidth(), horizontalAlignment = horizontal) {
                 Text(
                     text = shown.titleWithoutTags,
@@ -372,6 +384,7 @@ private fun GameInfo(
                 Text(
                     text = listOfNotNull(
                             stringResource(ConsoleKind.of(shown.systemId).nameId),
+                            shownYear?.toString(),
                             shown.developer,
                             shown.tags.firstOrNull(),
                         ).joinToString("  ·  "),
@@ -500,20 +513,22 @@ private fun LastScreen(game: Game) {
     }
 }
 
-/** Slide a finger over the letters to fly through a big collection. */
+/** Slide a finger over the letters or years to fly through a big collection. */
 @Composable
-private fun LetterIndex(
+private fun StageIndex(
     games: List<Game>,
     pager: PagerState,
+    label: (Game) -> String,
 ) {
     val scope = rememberCoroutineScope()
+    var width by remember { mutableIntStateOf(0) }
     val entries =
-        remember(games) {
+        remember(games, label) {
             games
-                .mapIndexed { index, game -> initial(game) to index }
+                .mapIndexed { index, game -> label(game) to index }
                 .distinctBy { it.first }
         }
-    val current = games.getOrNull(pager.currentPage)?.let(::initial)
+    val current = games.getOrNull(pager.currentPage)?.let(label)
 
     Row(
         modifier =
@@ -521,12 +536,13 @@ private fun LetterIndex(
                 .fillMaxWidth()
                 .height(48.dp)
                 .padding(horizontal = 16.dp)
+                .onSizeChanged { width = it.width }
                 .pointerInput(entries) {
                     awaitEachGesture {
                         fun jump(x: Float) {
                             val slot = (x / size.width * entries.size).toInt().coerceIn(0, entries.lastIndex)
                             val page = entries[slot].second
-                            if (initial(games[page]) != games.getOrNull(pager.currentPage)?.let(::initial)) {
+                            if (label(games[page]) != games.getOrNull(pager.currentPage)?.let(label)) {
                                 scope.launch { pager.scrollToPage(page) }
                             }
                         }
@@ -544,11 +560,14 @@ private fun LetterIndex(
                 },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        entries.forEach { (letter, _) ->
-            val selected = letter == current
+        // When they do not all fit, the ones in between become dots.
+        val room = with(LocalDensity.current) { width / 22.dp.toPx() }.toInt().coerceAtLeast(1)
+        val step = (entries.size + room - 1) / room
+        entries.forEachIndexed { index, (name, _) ->
+            val selected = name == current
             Text(
-                text = letter.toString(),
-                modifier = Modifier.weight(1f),
+                text = if (selected || step <= 1 || index % step == 0) name else "·",
+                modifier = Modifier.weight(1f).wrapContentWidth(unbounded = true),
                 textAlign = TextAlign.Center,
                 style = if (selected) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelSmall,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,

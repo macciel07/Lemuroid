@@ -16,3 +16,8 @@ Emulador pessoal de Game Boy, Game Boy Color, GBA, DS e 3DS para o Galaxy Z Fold
 
 Cada push na `master` gera o APK no GitHub Actions e publica em Releases como `v0.1.N`.
 Não trocar o `debug.keystore`: é a chave que assina o APK, e sem ela a atualização por cima não instala.
+
+## Datas de lançamento
+
+`tools/release-dates.py` monta as tabelas de `lemuroid-app/src/main/assets/release-dates` a partir do
+[libretro-database](https://github.com/libretro/libretro-database) (CC BY-SA 4.0), que inclui dados do GameTDB.
