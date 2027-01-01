@@ -150,7 +150,8 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                 )
             }
 
-            ConsoleBoot(screens, visible = !running, onFinished = viewModel::onBooted)
+            val corner = if (touchControlsVisible) layout.screenCorner else 0f
+            ConsoleBoot(screens, corner, visible = !running, onFinished = viewModel::onBooted)
 
             if (kind.parts.isNotEmpty() && running) {
                 TouchScreen(screens.last(), window)

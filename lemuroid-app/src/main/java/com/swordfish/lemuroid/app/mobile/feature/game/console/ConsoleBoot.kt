@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
@@ -33,6 +34,7 @@ private const val HOLD_MILLIS = 450L
 @Composable
 fun ConsoleBoot(
     screens: List<Rect>,
+    corner: Float,
     visible: Boolean,
     onFinished: () -> Unit,
 ) {
@@ -63,7 +65,7 @@ fun ConsoleBoot(
                         Offset(game.center.x - word.size.width / 2, game.center.y - word.size.height / 2)
 
                     onDrawBehind {
-                        screens.forEach { drawRect(Color.Black, it.topLeft, it.size) }
+                        screens.forEach { drawRoundRect(Color.Black, it.topLeft, it.size, CornerRadius(corner)) }
                         // A sweep of light uncovers the word from left to right.
                         val edge = word.size.width * (time.value * 1.5f)
                         val soft = word.size.width * 0.45f

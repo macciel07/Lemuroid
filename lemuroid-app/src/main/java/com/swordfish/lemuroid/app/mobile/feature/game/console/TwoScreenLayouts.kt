@@ -144,9 +144,9 @@ internal class TwoScreenLayouts(
         val upperSpace = hinge - firstY - 14 * u
         val firstSize = fit(top, w - 60 * u, upperSpace)
         val first = placed(w / 2, firstY + (upperSpace - firstSize.height) / 2, firstSize)
-        // With a stick the thumbs need the room more than the touch screen does, and the small keys go below it.
-        val belowSecond = if (kind.hasStick) 99 * u else 40 * u
-        val second = placed(w / 2, hinge + 14 * u, fit(bottom, w - 392 * u, h - hinge - belowSecond))
+        // With a stick the thumbs need more room at the sides.
+        val sides = if (kind.hasStick) 430 * u else 392 * u
+        val second = placed(w / 2, hinge + 14 * u, fit(bottom, w - sides, h - hinge - 40 * u))
         val upper = Rect(first.left - 24 * u, first.top - 9 * u, first.right + 24 * u, first.bottom + 11 * u)
         val lower = Rect(second.left - 12 * u, hinge + 5 * u, second.right + 12 * u, second.bottom + 23 * u)
 
@@ -175,11 +175,17 @@ internal class TwoScreenLayouts(
                 rightTrigger = Rect(rightX - half, shoulderY, rightX - half + 66 * u, shoulderY + 42 * u),
                 stick = square(leftX, hinge + 132 * u, 136 * u),
                 dpad = square(leftX, hinge + 277 * u, 138 * u),
-                face = square(rightX, hinge + 204 * u, 196 * u),
-                menu = square(w / 2 - 130 * u, pillsY, 48 * u),
-                select = centered(w / 2 - 52 * u, pillsY, 92 * u, 56 * u),
-                start = centered(w / 2 + 52 * u, pillsY, 92 * u, 56 * u),
-                fast = square(w / 2 + 130 * u, pillsY, 48 * u),
+                face = square(rightX, hinge + 168 * u, 194 * u),
+                // Hardly used while playing, so these stay out of the way of the touch screen.
+                select = centered(rightX - 48 * u, hinge + 312 * u, 90 * u, 56 * u),
+                start = centered(rightX + 48 * u, hinge + 312 * u, 90 * u, 56 * u),
+                menu = square(upper.left / 2, hinge - 52 * u, 50 * u),
+                fast = square(w - upper.left / 2, hinge - 52 * u, 50 * u),
+                speakers =
+                    listOf(
+                        centered(upper.left / 2, hinge * 0.42f, 70 * u, 92 * u),
+                        centered(w - upper.left / 2, hinge * 0.42f, 70 * u, 92 * u),
+                    ),
             )
         } else {
             common.copy(

@@ -105,7 +105,7 @@ fun ConsoleShell(layout: ConsoleLayout) {
                         Path().apply {
                             fillType = PathFillType.EvenOdd
                             addRect(Rect(Offset.Zero, size))
-                            layout.screens.forEach { addRect(it) }
+                            layout.screens.forEach { addRoundRect(RoundRect(it, CornerRadius(layout.screenCorner))) }
                         }
 
                     onDrawBehind {
@@ -118,12 +118,23 @@ fun ConsoleShell(layout: ConsoleLayout) {
                             lensPaths.forEachIndexed { index, path -> drawLens(layout.lenses[index], path, u) }
                             layout.screens.forEach { screen ->
                                 val frame = screen.inflate(1.5f * u)
-                                drawRect(Color.Black, frame.topLeft, frame.size)
+                                val round = CornerRadius(layout.screenCorner + 1.5f * u)
+                                drawRoundRect(Color.Black, frame.topLeft, frame.size, round)
                             }
                             drawText(
                                 textLayoutResult = brandText,
                                 topLeft =
                                     layout.badge.center - Offset(brandText.size.width / 2f, brandText.size.height / 2f),
+                            )
+                        }
+                        // Clipping can leave steps on a curve, this thin line covers them.
+                        layout.screens.forEach {
+                            drawRoundRect(
+                                Color.Black,
+                                it.topLeft,
+                                it.size,
+                                CornerRadius(layout.screenCorner),
+                                style = Stroke(1.2f * u),
                             )
                         }
                     }

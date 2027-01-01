@@ -55,6 +55,8 @@ data class ConsoleLayout(
     val fourButtons: Boolean = false,
 ) {
     val screens: List<Rect> get() = listOfNotNull(game, second)
+    /** The pictures are rounded like the glass around them. */
+    val screenCorner: Float get() = 12 * unit
     val lenses: List<Rect> get() = listOfNotNull(lens, secondLens)
 
     /** The strip of glass with the name and the power light. */
