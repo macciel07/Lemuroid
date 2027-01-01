@@ -99,6 +99,7 @@ public:
     int getPixelFormat() const;
     bool isUseHwAcceleration() const;
     bool isUseSharedContext() const;
+    const std::string& getSavesDirectory() const;
     bool isUseDepth() const;
     bool isUseStencil() const;
     bool isBottomLeftOrigin() const;

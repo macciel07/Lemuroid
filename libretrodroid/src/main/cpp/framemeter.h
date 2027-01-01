@@ -8,6 +8,7 @@
 #include <vector>
 
 #include <dlfcn.h>
+#include <sys/resource.h>
 #include <unistd.h>
 
 namespace libretrodroid {
@@ -20,7 +21,8 @@ class FrameMeter {
 public:
     using Clock = std::chrono::steady_clock;
 
-    FrameMeter() = default;
+    /** [share] is the part of the time of a frame that Android should aim for. */
+    explicit FrameMeter(double share) : share(share) {}
     FrameMeter(const FrameMeter&) = delete;
     FrameMeter& operator=(const FrameMeter&) = delete;
     ~FrameMeter() { closeSession(); }
@@ -65,6 +67,8 @@ private:
         if (thread == current) return;
         closeSession();
         thread = current;
+        // The game comes before everything else the app does, like the display does for the system.
+        setpriority(PRIO_PROCESS, 0, -8);
 
         void* library = dlopen("libandroid.so", RTLD_NOW);
         if (library == nullptr) return;
@@ -77,7 +81,7 @@ private:
         }
 
         void* manager = getManager();
-        if (manager != nullptr) session = createSession(manager, &current, 1, budget);
+        if (manager != nullptr) session = createSession(manager, &current, 1, std::max<int64_t>((int64_t) ((double) budget * share), 1));
     }
 
     void closeSession() {
@@ -85,6 +89,7 @@ private:
         session = nullptr;
     }
 
+    const double share;
     Clock::time_point started;
     int64_t seen = 0;
     int64_t frames = 0;

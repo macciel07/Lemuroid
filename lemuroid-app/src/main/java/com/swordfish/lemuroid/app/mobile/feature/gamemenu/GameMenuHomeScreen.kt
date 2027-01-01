@@ -198,7 +198,8 @@ fun GameMenuHomeScreen(
 @Composable
 private fun PerformanceEntry() {
     val context = LocalContext.current
-    val (average, worst, stalls) = remember { LibretroDroid.getFrameStats().map { it.roundToInt() } }
+    val numbers = remember { LibretroDroid.getFrameStats().map { it.roundToInt() } }
+    val (average, worst, stalls) = numbers
     val effects =
         remember {
             File(DirectoriesManager(context).getSavesDirectory(), "Azahar/shaders")
@@ -208,7 +209,7 @@ private fun PerformanceEntry() {
         }
     LemuroidSettingsMenuLink(
         title = { Text(stringResource(R.string.game_menu_performance)) },
-        subtitle = { Text(stringResource(R.string.game_menu_performance_numbers, average, worst, stalls, effects)) },
+        subtitle = { Text(stringResource(R.string.game_menu_performance_numbers, average, worst, stalls, effects, numbers[4], numbers[5])) },
         icon = { Icon(Icons.Default.Speed, contentDescription = null) },
         onClick = {},
     )

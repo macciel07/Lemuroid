@@ -25,6 +25,7 @@
 #include <EGL/egl.h>
 #include <unordered_map>
 
+#include "backgroundshaders.h"
 #include "../../libretro-common/include/libretro.h"
 #include "log.h"
 #include "environment.h"
@@ -161,7 +162,7 @@ bool Environment::environment_handle_set_hw_render(struct retro_hw_render_callba
     hw_context_destroy = hw_render_callback->context_destroy;
     hw_context_reset = hw_render_callback->context_reset;
     hw_render_callback->get_current_framebuffer = callback_get_current_framebuffer;
-    hw_render_callback->get_proc_address = &eglGetProcAddress;
+    hw_render_callback->get_proc_address = &BackgroundShaders::getProcAddress;
 
     return true;
 }
@@ -517,6 +518,10 @@ void Environment::setEnableVirtualFileSystem(bool value) {
 
 void Environment::setEnableMicrophone(bool value) {
     this->enableMicrophone = value;
+}
+
+const std::string& Environment::getSavesDirectory() const {
+    return savesDirectory;
 }
 
 bool Environment::isUseSharedContext() const {

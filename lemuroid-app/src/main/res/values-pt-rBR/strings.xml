@@ -241,7 +241,7 @@
     <string name="shell_lemon">Limão</string>
     <string name="shell_kiwi">Kiwi</string>
     <string name="game_menu_performance">Desempenho</string>
-    <string name="game_menu_performance_numbers">%1$d ms por quadro em média (até 16 é liso), %2$d ms no pior. %3$d travadinhas. %4$d KB de efeitos guardados.</string>
+    <string name="game_menu_performance_numbers">%1$d ms por quadro em média (até 16 é liso), %2$d ms no pior. %3$d travadinhas. %4$d KB de efeitos guardados, %5$d novos desta vez, %6$d faltando.</string>
     <string name="library_year">Ano de lançamento</string>
     <string name="library_no_year">Sem ano</string>
     <string name="library_sort_name">Ordenar por nome</string>

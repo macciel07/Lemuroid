@@ -31,6 +31,8 @@ add_library(libretrodroid SHARED
         core.cpp
         sharedcontext.h
         sharedcontext.cpp
+        backgroundshaders.h
+        backgroundshaders.cpp
         video.h
         video.cpp
         immersivemode.h

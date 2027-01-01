@@ -18,6 +18,9 @@
 #include "vfs.h"
 
 #include <unistd.h>
+#include <cerrno>
+#include <cstdlib>
+#include <cstring>
 #include <cstddef>
 #include <filesystem>
 #include <optional>
@@ -29,8 +32,54 @@
 
 namespace libretrodroid {
 
+namespace {
+
+// The files of the games are only ever read, often in small pieces all over the place. Going through buffered files
+// costs several trips to the system for each piece, so these are read straight from their position. The regular
+// implementation never sees them.
+constexpr auto DIRECT_FILE = static_cast<enum vfs_scheme>(0x49);
+
+bool isDirect(const struct retro_vfs_file_handle* stream) {
+    return stream != nullptr && stream->scheme == DIRECT_FILE;
+}
+
+int64_t readDirect(struct retro_vfs_file_handle* stream, void* data, uint64_t length) {
+    auto destination = static_cast<char*>(data);
+    uint64_t done = 0;
+    while (done < length) {
+        ssize_t count = pread64(stream->fd, destination + done, length - done, (off64_t) stream->mappos);
+        if (count < 0) {
+            if (errno == EINTR) continue;
+            return done > 0 ? (int64_t) done : -1;
+        }
+        if (count == 0) break;
+        done += count;
+        stream->mappos += count;
+    }
+    return (int64_t) done;
+}
+
+int64_t seekDirect(struct retro_vfs_file_handle* stream, int64_t offset, int position) {
+    int64_t start = 0;
+    if (position == RETRO_VFS_SEEK_POSITION_CURRENT) start = (int64_t) stream->mappos;
+    if (position == RETRO_VFS_SEEK_POSITION_END) start = (int64_t) stream->size;
+    if (start + offset < 0) return -1;
+    stream->mappos = start + offset;
+    return 0;
+}
+
+int closeDirect(struct retro_vfs_file_handle* stream) {
+    int result = ::close(stream->fd);
+    free(stream->orig_path);
+    delete stream;
+    return result;
+}
+
+} // namespace
+
 const char *VFS::path(struct retro_vfs_file_handle* stream) {
     LOGV("VFS Calling path");
+    if (isDirect(stream)) return stream->orig_path;
     return retro_vfs_file_get_path_impl(stream);
 }
 
@@ -46,36 +95,43 @@ struct retro_vfs_file_handle* VFS::open(const char* path, unsigned int mode, uns
 
 int VFS::close(struct retro_vfs_file_handle *stream) {
     LOGV("VFS Calling close");
+    if (isDirect(stream)) return closeDirect(stream);
     return retro_vfs_file_close_impl(stream);
 }
 
 int64_t VFS::size(struct retro_vfs_file_handle *stream) {
     LOGV("VFS Calling size");
+    if (isDirect(stream)) return stream->size;
     return retro_vfs_file_size_impl(stream);
 }
 
 int64_t VFS::tell(struct retro_vfs_file_handle *stream) {
     LOGV("VFS Calling tell");
+    if (isDirect(stream)) return (int64_t) stream->mappos;
     return retro_vfs_file_tell_impl(stream);
 }
 
 int64_t VFS::seek(struct retro_vfs_file_handle *stream, int64_t offset, int seek_position) {
     LOGV("VFS Calling seek");
+    if (isDirect(stream)) return seekDirect(stream, offset, seek_position);
     return retro_vfs_file_seek_impl(stream, offset, seek_position);
 }
 
 int64_t VFS::read(struct retro_vfs_file_handle *stream, void *s, uint64_t len) {
     LOGV("VFS Calling read");
+    if (isDirect(stream)) return readDirect(stream, s, len);
     return retro_vfs_file_read_impl(stream, s, len);
 }
 
 int64_t VFS::write(struct retro_vfs_file_handle *stream, const void *s, uint64_t len) {
     LOGV("VFS Calling write");
+    if (isDirect(stream)) return -1;
     return retro_vfs_file_write_impl(stream, s, len);
 }
 
 int VFS::flush(struct retro_vfs_file_handle *stream) {
     LOGV("VFS Calling flush");
+    if (isDirect(stream)) return 0;
     return retro_vfs_file_flush_impl(stream);
 }
 
@@ -91,6 +147,7 @@ int VFS::rename(const char *old_path, const char *new_path) {
 
 int64_t VFS::truncate(struct retro_vfs_file_handle* stream, int64_t length) {
     LOGV("VFS Calling truncate");
+    if (isDirect(stream)) return -1;
     return retro_vfs_file_truncate_impl(stream, length);
 }
 
@@ -232,24 +289,19 @@ struct retro_vfs_file_handle* VFS::virtualOpen(const char *path, unsigned int mo
 
     LOGD("VFS Performing virtual file open: %s", virtualFile->getFileName().data());
 
-    auto stream = new retro_vfs_file_handle;
+    int file = dup(virtualFile->getFD());
+    struct stat statBuffer {};
+    if (file < 0 || fstat(file, &statBuffer) < 0) {
+        if (file >= 0) ::close(file);
+        return nullptr;
+    }
 
-    int duplicateFD = dup(virtualFile->getFD());
-    FILE* file = fdopen(duplicateFD, "rb");
-    size_t size = Utils::getFileSize(file);
-
-    LOGV("VFS Virtual file size: %zu", size);
-
-    stream->fd = 0;
+    auto stream = new retro_vfs_file_handle {};
+    stream->fd = file;
     stream->hints = hints;
-    stream->size = size;
-    stream->buf = nullptr;
-    stream->fp = file;
+    stream->size = statBuffer.st_size;
     stream->orig_path = strdup(virtualFile->getFileName().data());
-    stream->mappos = 0;
-    stream->mapsize = 0;
-    stream->mapped = nullptr;
-    stream->scheme = VFS_SCHEME_NONE;
+    stream->scheme = DIRECT_FILE;
 
     return stream;
 }

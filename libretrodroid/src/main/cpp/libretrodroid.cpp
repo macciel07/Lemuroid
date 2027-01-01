@@ -27,6 +27,7 @@
 #include <vector>
 #include <unordered_set>
 
+#include "backgroundshaders.h"
 #include "libretrodroid.h"
 #include "utils/libretrodroidexception.h"
 #include "log.h"
@@ -234,6 +235,7 @@ void LibretroDroid::onContextCreated() {
 
     SharedContext::Scope context(sharedContext.get(), SharedContext::Target::Core);
     if (Environment::getInstance().getHwContextReset() != nullptr) {
+        BackgroundShaders::getInstance().start(Environment::getInstance().getSavesDirectory() + "/Azahar/shaders/indigo");
         Environment::getInstance().getHwContextReset()();
     }
     initializationStage = InitializationStage::GraphicsInitialized;
@@ -460,6 +462,7 @@ void LibretroDroid::destroy() {
             case InitializationStage::New:
                 break;
         }
+        BackgroundShaders::getInstance().stop();
     }
 
     video = nullptr;
@@ -521,6 +524,7 @@ bool LibretroDroid::step() {
         } else {
             for (size_t i = 0; i < frames * frameSpeed; i++) {
                 if (frameMeter) frameMeter->begin();
+                BackgroundShaders::getInstance().onFrame();
                 core->retro_run();
                 if (frameMeter && fpsSync) frameMeter->end(fpsSync->getFrameNanos() / frameSpeed);
             }
@@ -560,7 +564,11 @@ bool LibretroDroid::step() {
 }
 
 std::vector<float> LibretroDroid::getFrameStats() const {
-    return frameMeter ? frameMeter->stats() : std::vector<float> { 0, 0, 0, 0 };
+    auto stats = frameMeter ? frameMeter->stats() : std::vector<float> { 0, 0, 0, 0 };
+    auto shaders = BackgroundShaders::getInstance().getStats();
+    stats.push_back((float) shaders.built);
+    stats.push_back((float) (shaders.pending + shaders.failed));
+    return stats;
 }
 
 void LibretroDroid::renderScreenshot(unsigned framebuffer, unsigned width, unsigned height) {
@@ -675,7 +683,8 @@ void LibretroDroid::afterGameLoad() {
     core->retro_get_system_av_info(&system_av_info);
 
     fpsSync = std::make_unique<FPSSync>(system_av_info.timing.fps, screenRefreshRate);
-    frameMeter = std::make_unique<FrameMeter>();
+    // A 3DS alternates between heavy and light frames. Judged by the light ones it would get too slow a core.
+    frameMeter = std::make_unique<FrameMeter>(Environment::getInstance().isUseHwAcceleration() ? 0.4 : 1.0);
 
     double inputSampleRate = system_av_info.timing.sample_rate * fpsSync->getTimeStretchFactor();
 
