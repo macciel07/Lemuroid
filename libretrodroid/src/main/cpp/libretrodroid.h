@@ -35,6 +35,7 @@
 #include "video.h"
 #include "sharedcontext.h"
 #include "renderers/renderer.h"
+#include "framemeter.h"
 #include "fpssync.h"
 #include "input.h"
 #include "rumble.h"
@@ -81,6 +82,7 @@ public:
     void resume();
     bool step();
 
+    std::vector<float> getFrameStats() const;
     void setRewindInterval(unsigned interval);
     void setRewinding(bool value);
     void renderScreenshot(unsigned framebuffer, unsigned width, unsigned height);
@@ -188,6 +190,7 @@ private:
     std::unique_ptr<Video> video;
     std::unique_ptr<SharedContext> sharedContext;
     std::unique_ptr<FPSSync> fpsSync;
+    std::unique_ptr<FrameMeter> frameMeter;
     std::unique_ptr<Input> input;
     std::unique_ptr<Rumble> rumble;
 };

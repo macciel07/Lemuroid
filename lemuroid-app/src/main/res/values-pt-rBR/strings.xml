@@ -240,4 +240,6 @@
     <string name="shell_grape">Uva</string>
     <string name="shell_lemon">Limão</string>
     <string name="shell_kiwi">Kiwi</string>
+    <string name="game_menu_performance">Desempenho</string>
+    <string name="game_menu_performance_numbers">%1$d ms por quadro em média (até 16 é liso), %2$d ms no pior. %3$d travadinhas. %4$d KB de efeitos guardados.</string>
 </resources>

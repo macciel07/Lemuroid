@@ -77,8 +77,40 @@ internal class TwoScreenLayouts(
         }
     }
 
-    /** Unfolded, upright. Two equally tall screens and a low row of controls. */
-    fun open(): ConsoleLayout {
+    /** Unfolded, upright. */
+    fun open(): ConsoleLayout = if (kind.hasStick) openWithStick() else openWithoutStick()
+
+    /** A big main screen. The smaller touch screen leaves both sides to the thumbs, down to the lower corners. */
+    private fun openWithStick(): ConsoleLayout {
+        val u = w / 707f
+        val first = placed(w / 2, 22 * u, fit(top, w - 116 * u, h * 0.43f))
+        val secondHeight = h - first.bottom - 18 * u - 20 * u - 140 * u
+        val second = placed(w / 2, first.bottom + 18 * u, fit(bottom, w - 370 * u, secondHeight))
+        val upper = Rect(first.left - 14 * u, 10 * u, first.right + 14 * u, first.bottom + 6 * u)
+        val lower = Rect(second.left - 14 * u, second.top - 6 * u, second.right + 14 * u, second.bottom + 20 * u)
+
+        val sideX = 86 * u
+        val dpadY = h - 105 * u
+        val shoulderY = lower.top + 4 * u
+        val deckY = (lower.bottom + h) / 2
+        return base(ConsolePosture.OPEN, u, first, second, upper).copy(
+            secondLens = lower,
+            stick = square(sideX, dpadY - 160 * u, 150 * u),
+            dpad = square(sideX, dpadY, 150 * u),
+            face = square(w - sideX, dpadY - 80 * u, 164 * u),
+            left = Rect(12 * u, shoulderY, 97 * u, shoulderY + 44 * u),
+            leftTrigger = Rect(103 * u, shoulderY, 160 * u, shoulderY + 44 * u),
+            right = Rect(w - 97 * u, shoulderY, w - 12 * u, shoulderY + 44 * u),
+            rightTrigger = Rect(w - 160 * u, shoulderY, w - 103 * u, shoulderY + 44 * u),
+            menu = square(w / 2 - 54 * u, deckY - 30 * u, 54 * u),
+            fast = square(w / 2 + 54 * u, deckY - 30 * u, 54 * u),
+            select = centered(w / 2 - 54 * u, deckY + 36 * u, 98 * u, 58 * u),
+            start = centered(w / 2 + 54 * u, deckY + 36 * u, 98 * u, 58 * u),
+        )
+    }
+
+    /** Two equally tall screens and a low row of controls. */
+    private fun openWithoutStick(): ConsoleLayout {
         val u = w / 707f
         val firstY = 22 * u
         val screenHeight = (h - firstY - 18 * u - 20 * u - 176 * u) / 2
@@ -90,30 +122,18 @@ internal class TwoScreenLayouts(
         val centerY = lower.bottom + (h - lower.bottom) * 0.5f
         val sideWidth = lower.left - 24 * u
         val shoulderY = lower.bottom - 52 * u
-        val common =
-            base(ConsolePosture.OPEN, u, first, second, upper).copy(
-                secondLens = lower,
-                face = square(w - 98 * u, centerY, 166 * u),
-                left = Rect(12 * u, shoulderY, 12 * u + sideWidth, shoulderY + 44 * u),
-                right = Rect(w - 12 * u - sideWidth, shoulderY, w - 12 * u, shoulderY + 44 * u),
-                select = centered(w / 2 - 54 * u, centerY + 46 * u, 98 * u, 58 * u),
-                start = centered(w / 2 + 54 * u, centerY + 46 * u, 98 * u, 58 * u),
-                menu = square(w / 2, centerY - 32 * u, 52 * u),
-                fast = square(w / 2 + 64 * u, centerY - 32 * u, 52 * u),
-            )
-        return if (kind.hasStick) {
-            common.copy(
-                stick = square(96 * u, centerY, 148 * u),
-                dpad = square(12 * u + sideWidth / 2, shoulderY - 124 * u, min(sideWidth, 128 * u)),
-                leftTrigger = Rect(12 * u, shoulderY - 50 * u, 12 * u + sideWidth, shoulderY - 8 * u),
-                rightTrigger = Rect(w - 12 * u - sideWidth, shoulderY - 50 * u, w - 12 * u, shoulderY - 8 * u),
-            )
-        } else {
-            common.copy(
-                dpad = square(96 * u, centerY, 158 * u),
-                rewind = square(w / 2 - 64 * u, centerY - 32 * u, 52 * u),
-            )
-        }
+        return base(ConsolePosture.OPEN, u, first, second, upper).copy(
+            secondLens = lower,
+            dpad = square(96 * u, centerY, 158 * u),
+            rewind = square(w / 2 - 64 * u, centerY - 32 * u, 52 * u),
+            face = square(w - 98 * u, centerY, 166 * u),
+            left = Rect(12 * u, shoulderY, 12 * u + sideWidth, shoulderY + 44 * u),
+            right = Rect(w - 12 * u - sideWidth, shoulderY, w - 12 * u, shoulderY + 44 * u),
+            select = centered(w / 2 - 54 * u, centerY + 46 * u, 98 * u, 58 * u),
+            start = centered(w / 2 + 54 * u, centerY + 46 * u, 98 * u, 58 * u),
+            menu = square(w / 2, centerY - 32 * u, 52 * u),
+            fast = square(w / 2 + 64 * u, centerY - 32 * u, 52 * u),
+        )
     }
 
     /** Unfolded, sideways. The hinge falls between the screens, exactly like on the original. */
@@ -124,15 +144,17 @@ internal class TwoScreenLayouts(
         val upperSpace = hinge - firstY - 14 * u
         val firstSize = fit(top, w - 60 * u, upperSpace)
         val first = placed(w / 2, firstY + (upperSpace - firstSize.height) / 2, firstSize)
-        val second = placed(w / 2, hinge + 14 * u, fit(bottom, w - 392 * u, h - hinge - 40 * u))
+        // With a stick the thumbs need the room more than the touch screen does, and the small keys go below it.
+        val belowSecond = if (kind.hasStick) 99 * u else 40 * u
+        val second = placed(w / 2, hinge + 14 * u, fit(bottom, w - 392 * u, h - hinge - belowSecond))
         val upper = Rect(first.left - 24 * u, first.top - 9 * u, first.right + 24 * u, first.bottom + 11 * u)
         val lower = Rect(second.left - 12 * u, hinge + 5 * u, second.right + 12 * u, second.bottom + 23 * u)
 
         val leftX = lower.left / 2
         val rightX = w - leftX
-        val half = leftX - 14 * u
+        val half = leftX - 12 * u
         val shoulderY = hinge + 14 * u
-        val pillsY = h - 40 * u
+        val pillsY = h - 31 * u
         val common =
             base(ConsolePosture.CLAMSHELL, u, first, second, upper).copy(
                 secondLens = lower,
@@ -147,27 +169,27 @@ internal class TwoScreenLayouts(
             )
         return if (kind.hasStick) {
             common.copy(
-                left = Rect(leftX - half, shoulderY, leftX + half - 62 * u, shoulderY + 42 * u),
-                leftTrigger = Rect(leftX + half - 56 * u, shoulderY, leftX + half, shoulderY + 42 * u),
-                right = Rect(rightX - half + 62 * u, shoulderY, rightX + half, shoulderY + 42 * u),
-                rightTrigger = Rect(rightX - half, shoulderY, rightX - half + 56 * u, shoulderY + 42 * u),
-                stick = square(leftX, hinge + 115 * u, 104 * u),
-                dpad = square(leftX, hinge + 229 * u, 104 * u),
-                face = square(rightX, hinge + 172 * u, 160 * u),
-                menu = square(leftX - 48 * u, pillsY, 48 * u),
-                select = centered(leftX + 28 * u, pillsY, 88 * u, 58 * u),
-                fast = square(rightX + 48 * u, pillsY, 48 * u),
-                start = centered(rightX - 28 * u, pillsY, 88 * u, 58 * u),
+                left = Rect(leftX - half, shoulderY, leftX + half - 72 * u, shoulderY + 42 * u),
+                leftTrigger = Rect(leftX + half - 66 * u, shoulderY, leftX + half, shoulderY + 42 * u),
+                right = Rect(rightX - half + 72 * u, shoulderY, rightX + half, shoulderY + 42 * u),
+                rightTrigger = Rect(rightX - half, shoulderY, rightX - half + 66 * u, shoulderY + 42 * u),
+                stick = square(leftX, hinge + 132 * u, 136 * u),
+                dpad = square(leftX, hinge + 277 * u, 138 * u),
+                face = square(rightX, hinge + 204 * u, 196 * u),
+                menu = square(w / 2 - 130 * u, pillsY, 48 * u),
+                select = centered(w / 2 - 52 * u, pillsY, 92 * u, 56 * u),
+                start = centered(w / 2 + 52 * u, pillsY, 92 * u, 56 * u),
+                fast = square(w / 2 + 130 * u, pillsY, 48 * u),
             )
         } else {
             common.copy(
-                dpad = square(leftX, hinge + 146 * u, 156 * u),
-                face = square(rightX, hinge + 146 * u, 160 * u),
-                menu = square(leftX, hinge + 256 * u, 50 * u),
-                select = centered(leftX, pillsY, 98 * u, 58 * u),
-                rewind = square(rightX - 34 * u, hinge + 256 * u, 50 * u),
-                fast = square(rightX + 34 * u, hinge + 256 * u, 50 * u),
-                start = centered(rightX, pillsY, 98 * u, 58 * u),
+                dpad = square(leftX, hinge + 152 * u, 174 * u),
+                face = square(rightX, hinge + 152 * u, 178 * u),
+                menu = square(leftX, hinge + 268 * u, 46 * u),
+                select = centered(leftX, pillsY, 98 * u, 56 * u),
+                rewind = square(rightX - 34 * u, hinge + 268 * u, 46 * u),
+                fast = square(rightX + 34 * u, hinge + 268 * u, 46 * u),
+                start = centered(rightX, pillsY, 98 * u, 56 * u),
             )
         }
     }

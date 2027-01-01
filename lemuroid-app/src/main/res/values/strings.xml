@@ -319,4 +319,6 @@
     <string name="shell_grape">Grape</string>
     <string name="shell_lemon">Lemon</string>
     <string name="shell_kiwi">Kiwi</string>
+    <string name="game_menu_performance">Performance</string>
+    <string name="game_menu_performance_numbers">%1$d ms per frame on average (up to 16 is smooth), %2$d ms at worst. %3$d hitches. %4$d KB of effects saved.</string>
 </resources>

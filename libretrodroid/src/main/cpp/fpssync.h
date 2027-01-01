@@ -19,6 +19,7 @@
 #define LIBRETRODROID_FPSSYNC_H
 
 #include <chrono>
+#include <cstdint>
 #include <thread>
 
 namespace libretrodroid {
@@ -35,6 +36,7 @@ public:
     unsigned advanceFrames();
     void wait();
     double getTimeStretchFactor();
+    int64_t getFrameNanos() const { return std::chrono::duration_cast<std::chrono::nanoseconds>(sampleInterval).count(); }
 private:
 
     double screenRefreshRate;

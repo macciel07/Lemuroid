@@ -55,6 +55,7 @@ add_library(libretrodroid SHARED
         resamplers/sincresampler.h
         resamplers/sincresampler.cpp
         fpssync.h
+        framemeter.h
         fpssync.cpp
         environment.h
         environment.cpp
@@ -100,6 +101,7 @@ target_link_options(libretrodroid PRIVATE "-Wl,-z,max-page-size=16384")
 # add lib dependencies
 target_link_libraries(libretrodroid
                       android
+                      dl
                       log 
                       EGL
                       oboe

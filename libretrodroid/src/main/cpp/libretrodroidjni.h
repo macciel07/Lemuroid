@@ -50,6 +50,7 @@ JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_changeDisk
 JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_setRumbleEnabled(JNIEnv* env, jclass obj, jboolean enabled);
 JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_setSensorValue(JNIEnv* env, jclass obj, jint id, jfloat value);
 JNIEXPORT jint JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_getUsedSensors(JNIEnv* env, jclass obj);
+JNIEXPORT jfloatArray JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_getFrameStats(JNIEnv* env, jclass obj);
 JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_setRewindInterval(JNIEnv* env, jclass obj, jint interval);
 JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_setScreenRegions(JNIEnv* env, jclass obj, jfloatArray values);
 JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_setRewinding(JNIEnv* env, jclass obj, jboolean rewinding);

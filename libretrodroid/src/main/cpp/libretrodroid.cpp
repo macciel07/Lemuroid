@@ -467,6 +467,7 @@ void LibretroDroid::destroy() {
     core = nullptr;
     rumble = nullptr;
     fpsSync = nullptr;
+    frameMeter = nullptr;
     audio = nullptr;
 
     Environment::getInstance().deinitialize();
@@ -519,7 +520,9 @@ bool LibretroDroid::step() {
             if (moved) core->retro_run();
         } else {
             for (size_t i = 0; i < frames * frameSpeed; i++) {
+                if (frameMeter) frameMeter->begin();
                 core->retro_run();
+                if (frameMeter && fpsSync) frameMeter->end(fpsSync->getFrameNanos() / frameSpeed);
             }
             rewindBuffer.capture(
                 [this]() { return core->retro_serialize_size(); },
@@ -554,6 +557,10 @@ bool LibretroDroid::step() {
         dirtyVideo = false;
     }
     return frameSubmitted;
+}
+
+std::vector<float> LibretroDroid::getFrameStats() const {
+    return frameMeter ? frameMeter->stats() : std::vector<float> { 0, 0, 0, 0 };
 }
 
 void LibretroDroid::renderScreenshot(unsigned framebuffer, unsigned width, unsigned height) {
@@ -668,6 +675,7 @@ void LibretroDroid::afterGameLoad() {
     core->retro_get_system_av_info(&system_av_info);
 
     fpsSync = std::make_unique<FPSSync>(system_av_info.timing.fps, screenRefreshRate);
+    frameMeter = std::make_unique<FrameMeter>();
 
     double inputSampleRate = system_av_info.timing.sample_rate * fpsSync->getTimeStretchFactor();
 

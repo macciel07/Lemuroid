@@ -7,10 +7,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Sensors
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
@@ -18,10 +21,16 @@ import com.alorma.compose.settings.storage.memory.rememberMemoryBooleanSettingSt
 import com.alorma.compose.settings.storage.memory.rememberMemoryIntSettingState
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.tilt.TiltConfigurationMenuEntry
+import com.swordfish.lemuroid.app.mobile.feature.look.ConsoleKind
+import com.swordfish.lemuroid.app.mobile.feature.look.Look
 import com.swordfish.lemuroid.app.shared.GameMenuContract
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsList
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsMenuLink
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsSwitch
+import com.swordfish.lemuroid.lib.storage.DirectoriesManager
+import com.swordfish.libretrodroid.LibretroDroid
+import java.io.File
+import kotlin.math.roundToInt
 import kotlin.reflect.KFunction1
 
 @Composable
@@ -178,5 +187,29 @@ fun GameMenuHomeScreen(
                 },
             )
         }
+
+        if (Look.kind == ConsoleKind.N3DS) {
+            PerformanceEntry()
+        }
     }
+}
+
+/** How the heaviest console is doing on this phone. Opening it again refreshes the numbers. */
+@Composable
+private fun PerformanceEntry() {
+    val context = LocalContext.current
+    val (average, worst, stalls) = remember { LibretroDroid.getFrameStats().map { it.roundToInt() } }
+    val effects =
+        remember {
+            File(DirectoriesManager(context).getSavesDirectory(), "Azahar/shaders")
+                .walkTopDown()
+                .filter { it.isFile }
+                .sumOf { it.length() } / 1024
+        }
+    LemuroidSettingsMenuLink(
+        title = { Text(stringResource(R.string.game_menu_performance)) },
+        subtitle = { Text(stringResource(R.string.game_menu_performance_numbers, average, worst, stalls, effects)) },
+        icon = { Icon(Icons.Default.Speed, contentDescription = null) },
+        onClick = {},
+    )
 }

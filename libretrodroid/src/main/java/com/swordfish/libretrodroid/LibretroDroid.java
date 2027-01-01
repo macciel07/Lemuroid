@@ -122,6 +122,7 @@ public class LibretroDroid {
     public static native void setRumbleEnabled(boolean enabled);
     public static native void setSensorValue(int id, float value);
     public static native int getUsedSensors();
+    public static native float[] getFrameStats();
     public static native void setRewindInterval(int interval);
     public static native void setScreenRegions(float[] values);
     public static native void setRewinding(boolean rewinding);

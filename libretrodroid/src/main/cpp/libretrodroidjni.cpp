@@ -565,6 +565,16 @@ JNIEXPORT jint JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_getUsedSen
     return (jint) Environment::getInstance().getUsedSensors();
 }
 
+JNIEXPORT jfloatArray JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_getFrameStats(
+    JNIEnv* env,
+    jclass obj
+) {
+    auto stats = LibretroDroid::getInstance().getFrameStats();
+    jfloatArray result = env->NewFloatArray((jsize) stats.size());
+    env->SetFloatArrayRegion(result, 0, (jsize) stats.size(), stats.data());
+    return result;
+}
+
 JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_setRewindInterval(
     JNIEnv* env,
     jclass obj,
