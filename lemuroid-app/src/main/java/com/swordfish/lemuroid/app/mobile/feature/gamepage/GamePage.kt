@@ -167,10 +167,11 @@ fun GamePage(
                     }
                     if (slots.isNotEmpty()) SlotsCard(slots)
                 }
+                val sideWidth = maxWidth * 0.34f
                 if (maxWidth >= WIDE) {
                     Row(Modifier.fillMaxSize().padding(20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                         Column(
-                            Modifier.width(maxWidth * 0.34f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                            Modifier.width(sideWidth).fillMaxHeight().verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
                             RoundButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onDismiss)
