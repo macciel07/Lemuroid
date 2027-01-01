@@ -110,6 +110,15 @@ class BaseGameScreenViewModel(
         val displayOverlay: Boolean get() = session != SessionState.Ready
     }
 
+    private val mutableBooted = MutableStateFlow(false)
+
+    /** False while the console is still greeting the player. The game waits, however fast it loaded. */
+    val booted = mutableBooted.asStateFlow()
+
+    fun onBooted() {
+        mutableBooted.value = true
+    }
+
     private val mutableState = MutableStateFlow(GameState())
     val state = mutableState.asStateFlow()
 

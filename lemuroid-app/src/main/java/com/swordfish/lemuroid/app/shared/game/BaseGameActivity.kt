@@ -163,13 +163,16 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         lifecycle.addObserver(baseGameScreenViewModel.inputs)
         lifecycleScope.launch {
             baseGameScreenViewModel.state.first { it.session == SessionState.Initializing || it.session == SessionState.Ready }
-            lifecycle.addObserver(
-                object : DefaultLifecycleObserver {
-                    override fun onResume(owner: LifecycleOwner) = LibretroDroidSession.start()
+            launch {
+                baseGameScreenViewModel.booted.first { it }
+                lifecycle.addObserver(
+                    object : DefaultLifecycleObserver {
+                        override fun onResume(owner: LifecycleOwner) = LibretroDroidSession.start()
 
-                    override fun onPause(owner: LifecycleOwner) = LibretroDroidSession.stop()
-                },
-            )
+                        override fun onPause(owner: LifecycleOwner) = LibretroDroidSession.stop()
+                    },
+                )
+            }
             launchOnState(Lifecycle.State.RESUMED) {
                 if (system.id == SystemID.GBA) CartridgeSensors(this@BaseGameActivity).run()
             }

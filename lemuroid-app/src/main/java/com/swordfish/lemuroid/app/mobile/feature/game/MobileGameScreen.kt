@@ -102,6 +102,8 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             simulatedControlIds = tiltSimulatedControls,
         ) {
             val gameState by viewModel.state.collectAsState()
+            val booted by viewModel.booted.collectAsState()
+            val running = booted && gameState.session == SessionState.Ready
 
             GameSurface(
                 modifier = Modifier.fillMaxSize(),
@@ -110,7 +112,6 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             )
 
             if (touchControlsVisible) {
-                val running = gameState.session == SessionState.Ready
                 var fastForward by remember { mutableStateOf(false) }
                 var rewinding by remember { mutableStateOf(false) }
 
@@ -137,7 +138,6 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                     )
 
                 ConsoleShell(layout)
-                ConsoleBoot(layout, visible = !running)
                 ConsoleLed(layout, ledColor)
                 ConsoleControls(
                     layout = layout,
@@ -150,7 +150,9 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                 )
             }
 
-            if (kind.parts.isNotEmpty() && gameState.session == SessionState.Ready) {
+            ConsoleBoot(screens, visible = !running, onFinished = viewModel::onBooted)
+
+            if (kind.parts.isNotEmpty() && running) {
                 TouchScreen(screens.last(), window)
             }
         }
