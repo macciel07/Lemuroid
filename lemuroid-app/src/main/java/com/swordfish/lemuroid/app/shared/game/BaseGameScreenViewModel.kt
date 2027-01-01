@@ -8,7 +8,6 @@ import androidx.compose.ui.unit.Density
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.swordfish.lemuroid.app.mobile.feature.game.GameService
-import com.swordfish.lemuroid.app.mobile.feature.look.ConsoleKind
 import com.swordfish.lemuroid.app.mobile.feature.look.Look
 import com.swordfish.lemuroid.app.mobile.feature.settings.SettingsManager
 import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelInput
@@ -353,7 +352,7 @@ class BaseGameScreenViewModel(
         private const val MENU_CLOSING_MILLIS = 250L
         private const val SHORT_REWIND_MILLIS = 2500L
 
-        /** Going back, every frame skips over as many as there are between two remembered moments. */
-        fun shortRewindSeconds(kind: ConsoleKind): Int = (SHORT_REWIND_MILLIS * kind.rewindInterval / 1000).toInt()
+        /** Time runs backwards at twice the normal speed, see RewindBuffer::stepBack. */
+        const val SHORT_REWIND_SECONDS = 5
     }
 }

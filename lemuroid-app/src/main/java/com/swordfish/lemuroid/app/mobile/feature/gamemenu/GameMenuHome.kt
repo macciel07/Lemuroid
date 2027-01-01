@@ -104,7 +104,7 @@ fun GameMenuHome(
         )
         if (Look.kind.rewindInterval > 0) {
             MenuKey(
-                text = stringResource(R.string.game_menu_rewind, BaseGameScreenViewModel.shortRewindSeconds(Look.kind)),
+                text = stringResource(R.string.game_menu_rewind, BaseGameScreenViewModel.SHORT_REWIND_SECONDS),
                 icon = Icons.Default.FastRewind,
                 onClick = { onResult { putExtra(GameMenuContract.RESULT_REWIND, true) } },
                 modifier = Modifier.weight(1f),
