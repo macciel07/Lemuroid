@@ -23,6 +23,17 @@ object ReleaseDates {
     private val AMERICA = setOf("USA", "World", "Canada")
     private val ASIA = setOf("Japan", "Korea", "China", "Taiwan")
 
+    /** Games released on the same day, the one players see as the main one first. Other pairs are already in order. */
+    private val PAIRS =
+        listOf(
+            listOf("pokemonred", "pokemonblue", "pokemongreen"),
+            listOf("pokemonsilver", "pokemongold"),
+            listOf("pokemonsoulsilver", "pokemonheartgold"),
+            listOf("pokemonomegaruby", "pokemonalphasapphire"),
+            listOf("pokemonsun", "pokemonmoon"),
+            listOf("pokemonultrasun", "pokemonultramoon"),
+        )
+
     private val tables = ConcurrentHashMap<String, Map<String, String>>()
     private val typed = MutableStateFlow<Map<String, Int>?>(null)
 
@@ -77,6 +88,16 @@ object ReleaseDates {
             }
         val byRegion = dates.split(',').associate { it.first() to it.drop(1).toInt() }
         return regions.firstNotNullOfOrNull(byRegion::get)
+    }
+
+    /** What decides the order of games from the same month. */
+    fun orderName(game: Game): String {
+        val title = simplify(game.title)
+        PAIRS.forEach { pair ->
+            val place = pair.indexOfFirst(title::startsWith)
+            if (place >= 0) return "pokemon - ${pair.first()} $place"
+        }
+        return game.title.lowercase()
     }
 
     /** Has to give the same result as simplify in tools/release-dates.py. */

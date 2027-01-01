@@ -64,6 +64,7 @@ class LibraryViewModel(
     private class Collection(
         val games: List<Game>,
         val dates: Map<Int, Int>,
+        val orderNames: Map<Int, String>,
     )
 
     private val preferences = appContext.getSharedPreferences("indigo_ui", Context.MODE_PRIVATE)
@@ -90,7 +91,7 @@ class LibraryViewModel(
             ReleaseDates.typedYears(appContext),
         ) { games, typedYears ->
             val dates = games.mapNotNull { game -> ReleaseDates.find(appContext, game, typedYears)?.let { game.id to it } }
-            Collection(games, dates.toMap())
+            Collection(games, dates.toMap(), games.associate { it.id to ReleaseDates.orderName(it) })
         }.flowOn(Dispatchers.Default)
 
     private val filter = MutableStateFlow(Filter.ALL)
@@ -130,10 +131,12 @@ class LibraryViewModel(
         query: String,
         byYear: Boolean,
     ): List<Game> {
-        // Names stay in order within the same month, and games without a year close the line.
+        // Games without a year close the line.
         val games =
             if (byYear) {
-                collection.games.sortedBy { collection.dates[it.id] ?: Int.MAX_VALUE }
+                collection.games.sortedWith(
+                    compareBy({ collection.dates[it.id] ?: Int.MAX_VALUE }, { collection.orderNames[it.id] }),
+                )
             } else {
                 collection.games
             }
