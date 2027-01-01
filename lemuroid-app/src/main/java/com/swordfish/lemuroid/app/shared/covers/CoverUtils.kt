@@ -49,7 +49,7 @@ object CoverUtils {
             }.okHttpClient {
                 OkHttpClient
                     .Builder()
-                    .addInterceptor(LibretroThumbnailInterceptor())
+                    .addInterceptor(LibretroThumbnailInterceptor(applicationContext))
                     .build()
             }.crossfade(true)
             .interceptorDispatcher(Dispatchers.IO)

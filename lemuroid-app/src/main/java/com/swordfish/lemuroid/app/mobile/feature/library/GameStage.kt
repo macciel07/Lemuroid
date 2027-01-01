@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -83,6 +84,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
@@ -99,6 +101,11 @@ import java.io.File
 import kotlin.math.abs
 
 private const val INDEX_MIN_GAMES = 10
+
+/** Where the box after the selected one ends, in box widths from the start of the selected one. */
+private const val NEXT_BOX_END = 1.65f
+private val EDGE_FADE = 24.dp
+private val MIN_INFO_WIDTH = 300.dp
 
 @Composable
 fun rememberStagePager(
@@ -180,9 +187,21 @@ fun GameStage(
             val stageHeight = maxHeight
             val sideBySide = maxWidth > stageHeight * 1.25f
             if (sideBySide) {
-                val cover = min(maxHeight * 0.74f, maxWidth * 0.36f)
+                val cover = min(maxHeight * 0.74f, maxWidth * 0.32f)
+                // The next box stands whole beside the selected one, and the words start where it ends.
+                val boxes = cover * NEXT_BOX_END + EDGE_FADE
+                val start = max(cover * 0.2f, (maxWidth - MIN_INFO_WIDTH - boxes) / 2)
                 Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                    CoverFlow(games, pager, cover, tilt, onPlay, onOptions, Modifier.weight(1.15f).fillMaxHeight())
+                    CoverFlow(
+                        games = games,
+                        pager = pager,
+                        coverSize = cover,
+                        tilt = tilt,
+                        onPlay = onPlay,
+                        onOptions = onOptions,
+                        modifier = Modifier.width(start + boxes).fillMaxHeight().fadeEnd(EDGE_FADE),
+                        startPadding = start,
+                    )
                     GameInfo(
                         game = game,
                         year = years[game.id],
@@ -231,14 +250,16 @@ private fun CoverFlow(
     onPlay: (Game) -> Unit,
     onOptions: (Game) -> Unit,
     modifier: Modifier = Modifier,
+    startPadding: Dp? = null,
 ) {
     val scope = rememberCoroutineScope()
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val sidePadding = ((maxWidth - coverSize) / 2).coerceAtLeast(0.dp)
+        val start = startPadding ?: ((maxWidth - coverSize) / 2).coerceAtLeast(0.dp)
+        val end = (maxWidth - coverSize - start).coerceAtLeast(0.dp)
         HorizontalPager(
             state = pager,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = sidePadding),
+            contentPadding = PaddingValues(start = start, end = end),
             pageSize = PageSize.Fixed(coverSize),
             beyondViewportPageCount = 2,
             verticalAlignment = Alignment.CenterVertically,
@@ -316,6 +337,21 @@ private fun CoverFlow(
         }
     }
 }
+
+/** Boxes on their way out dissolve instead of being cut. */
+private fun Modifier.fadeEnd(length: Dp): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            drawRect(
+                Brush.horizontalGradient(
+                    listOf(Color.Black, Color.Transparent),
+                    startX = size.width - length.toPx(),
+                    endX = size.width,
+                ),
+                blendMode = BlendMode.DstIn,
+            )
+        }
 
 @Composable
 private fun Reflection(
