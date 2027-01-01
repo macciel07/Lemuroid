@@ -15,6 +15,8 @@
  *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <algorithm>
+#include <cstring>
 #include <functional>
 #include <jni.h>
 
@@ -140,21 +142,33 @@ bool LibretroDroid::unserializeState(int8_t *data, size_t size) {
     return core->retro_unserialize(data, size);
 }
 
+// Some Game Boy cartridges keep their clock apart from the save. It goes after the save in the same file, where
+// other emulators put theirs, behind a mark that tells them apart.
+static const char CLOCK_MARK[8] = { 'I', 'N', 'D', 'I', 'G', 'O', 'T', 'C' };
+
 bool LibretroDroid::unserializeSRAM(int8_t* data, size_t size) {
     size_t sramSize = core->retro_get_memory_size(RETRO_MEMORY_SAVE_RAM);
     void *sramState = core->retro_get_memory_data(RETRO_MEMORY_SAVE_RAM);
+    size_t clockSize = core->retro_get_memory_size(RETRO_MEMORY_RTC);
+    void *clock = core->retro_get_memory_data(RETRO_MEMORY_RTC);
+    bool hasClock = clock != nullptr && clockSize > 0;
 
-    if (sramState == nullptr) {
+    if (sramState == nullptr && !hasClock) {
         LOGE("Cannot load SRAM: nullptr in retro_get_memory_data");
         return false;
     }
 
-    if (size > sramSize) {
+    if (size > sramSize && !hasClock) {
         LOGE("Cannot load SRAM: size mismatch");
         return false;
     }
 
-    memcpy(sramState, data, size);
+    if (sramState != nullptr) memcpy(sramState, data, std::min(size, sramSize));
+
+    if (hasClock && size == sramSize + sizeof(CLOCK_MARK) + clockSize &&
+        memcmp(data + sramSize, CLOCK_MARK, sizeof(CLOCK_MARK)) == 0) {
+        memcpy(clock, data + sramSize + sizeof(CLOCK_MARK), clockSize);
+    }
 
     return true;
 }
@@ -162,7 +176,16 @@ bool LibretroDroid::unserializeSRAM(int8_t* data, size_t size) {
 std::vector<int8_t> LibretroDroid::serializeSRAM() {
     size_t size = core->retro_get_memory_size(RETRO_MEMORY_SAVE_RAM);
     auto* source = static_cast<int8_t*>(core->retro_get_memory_data(RETRO_MEMORY_SAVE_RAM));
-    return {source, source + size};
+    size_t clockSize = core->retro_get_memory_size(RETRO_MEMORY_RTC);
+    auto* clock = static_cast<int8_t*>(core->retro_get_memory_data(RETRO_MEMORY_RTC));
+
+    std::vector<int8_t> result;
+    if (source != nullptr) result.assign(source, source + size);
+    if (source != nullptr && clock != nullptr && clockSize > 0) {
+        result.insert(result.end(), CLOCK_MARK, CLOCK_MARK + sizeof(CLOCK_MARK));
+        result.insert(result.end(), clock, clock + clockSize);
+    }
+    return result;
 }
 
 void LibretroDroid::onSurfaceChanged(unsigned int width, unsigned int height) {

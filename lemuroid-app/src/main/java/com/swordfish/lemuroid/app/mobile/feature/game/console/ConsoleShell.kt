@@ -40,6 +40,10 @@ object ConsoleColors {
     val Key get() = Look.shell.key
     val KeyDark get() = Look.shell.keyDark
     val KeyText get() = Look.shell.keyText
+    val FaceLight get() = Look.shell.faceLight
+    val Face get() = Look.shell.face
+    val FaceDark get() = Look.shell.faceDark
+    val FaceText get() = Look.shell.faceText
 
     /** Text on top of the shell itself. */
     val OnShell get() = if (Look.shell.shell.luminance() > 0.4f) Color(0xFF23232E) else Color.White

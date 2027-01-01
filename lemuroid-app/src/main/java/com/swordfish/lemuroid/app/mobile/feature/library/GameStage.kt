@@ -560,8 +560,8 @@ private fun LetterIndex(
     }
 }
 
-/** GBA boxes are square, the cases that came later are a little wider. */
+/** Game Boy boxes are square, the cases that came later are a little wider. */
 private fun boxShape(game: Game): Float =
-    if (ConsoleKind.of(game.systemId) == ConsoleKind.GBA) 1f else CoverArtPolicy.aspectRatio(game)
+    if (ConsoleKind.of(game.systemId).screens.size == 1) 1f else CoverArtPolicy.aspectRatio(game)
 
 private fun initial(game: Game): Char = game.title.firstOrNull()?.uppercaseChar()?.takeIf { it.isLetter() } ?: '#'

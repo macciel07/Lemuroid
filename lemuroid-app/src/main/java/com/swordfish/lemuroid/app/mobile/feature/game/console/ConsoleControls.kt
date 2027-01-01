@@ -117,18 +117,22 @@ fun PadKitScope.ConsoleControls(
             foreground = { ShoulderKey(it, u, "ZR", isLeft = null) },
         )
     }
-    ControlButton(
-        modifier = Modifier.place(layout.left),
-        id = Id.Key(KeyEvent.KEYCODE_BUTTON_L1),
-        background = {},
-        foreground = { ShoulderKey(it, u, "L", isLeft = true) },
-    )
-    ControlButton(
-        modifier = Modifier.place(layout.right),
-        id = Id.Key(KeyEvent.KEYCODE_BUTTON_R1),
-        background = {},
-        foreground = { ShoulderKey(it, u, "R", isLeft = false) },
-    )
+    layout.left?.let { area ->
+        ControlButton(
+            modifier = Modifier.place(area),
+            id = Id.Key(KeyEvent.KEYCODE_BUTTON_L1),
+            background = {},
+            foreground = { ShoulderKey(it, u, "L", isLeft = true) },
+        )
+    }
+    layout.right?.let { area ->
+        ControlButton(
+            modifier = Modifier.place(area),
+            id = Id.Key(KeyEvent.KEYCODE_BUTTON_R1),
+            background = {},
+            foreground = { ShoulderKey(it, u, "R", isLeft = false) },
+        )
+    }
     ControlButton(
         modifier = Modifier.place(layout.select),
         id = Id.Key(KeyEvent.KEYCODE_BUTTON_SELECT),
@@ -291,20 +295,20 @@ private fun RoundKey(
                     textMeasurer.measure(
                         label,
                         TextStyle(
-                            color = ConsoleColors.KeyText,
+                            color = ConsoleColors.FaceText,
                             fontSize = (radius * 0.78f).toSp(),
                             fontWeight = FontWeight.Bold,
                         ),
                     )
                 val up =
                     Brush.verticalGradient(
-                        listOf(ConsoleColors.KeyLight, ConsoleColors.Key, ConsoleColors.KeyDark),
+                        listOf(ConsoleColors.FaceLight, ConsoleColors.Face, ConsoleColors.FaceDark),
                         center(size).y - radius,
                         center(size).y + radius,
                     )
                 val down =
                     Brush.verticalGradient(
-                        listOf(ConsoleColors.KeyDark, ConsoleColors.Key),
+                        listOf(ConsoleColors.FaceDark, ConsoleColors.Face),
                         center(size).y - radius,
                         center(size).y + radius,
                     )

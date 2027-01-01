@@ -269,7 +269,7 @@
     <string name="library_change_folder">Change ROMs folder</string>
     <string name="library_choose_folder">Choose folder</string>
     <string name="library_scanning">Looking for games…</string>
-    <string name="library_empty_message">Choose the folder where you keep your GBA, DS and 3DS games. New games show up here by themselves.</string>
+    <string name="library_empty_message">Choose the folder where you keep your Game Boy, GBA, DS and 3DS games. New games show up here by themselves.</string>
     <plurals name="library_game_count">
         <item quantity="one">%d game</item>
         <item quantity="other">%d games</item>
@@ -313,4 +313,10 @@
     <string name="console_gba" translatable="false">GBA</string>
     <string name="console_ds" translatable="false">DS</string>
     <string name="console_3ds" translatable="false">3DS</string>
+    <string name="console_gb" translatable="false">GB</string>
+    <string name="console_gbc" translatable="false">GBC</string>
+    <string name="shell_retro">Retro</string>
+    <string name="shell_grape">Grape</string>
+    <string name="shell_lemon">Lemon</string>
+    <string name="shell_kiwi">Kiwi</string>
 </resources>

@@ -188,7 +188,7 @@
     <string name="library_change_folder">Trocar pasta das ROMs</string>
     <string name="library_choose_folder">Escolher pasta</string>
     <string name="library_scanning">Procurando jogos…</string>
-    <string name="library_empty_message">Escolha a pasta onde ficam seus jogos de GBA, DS e 3DS. Jogos novos aparecem aqui sozinhos.</string>
+    <string name="library_empty_message">Escolha a pasta onde ficam seus jogos de Game Boy, GBA, DS e 3DS. Jogos novos aparecem aqui sozinhos.</string>
     <plurals name="library_game_count">
         <item quantity="one">%d jogo</item>
         <item quantity="other">%d jogos</item>
@@ -236,4 +236,8 @@
     <string name="backup_restored">Saves restaurados: %1$d</string>
     <string name="backup_restore_empty">Este arquivo não tem saves deste app</string>
     <string name="backup_restore_failed">Não foi possível ler este arquivo</string>
+    <string name="shell_retro">Retrô</string>
+    <string name="shell_grape">Uva</string>
+    <string name="shell_lemon">Limão</string>
+    <string name="shell_kiwi">Kiwi</string>
 </resources>

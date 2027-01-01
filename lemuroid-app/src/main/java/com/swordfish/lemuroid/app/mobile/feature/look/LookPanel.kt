@@ -3,6 +3,7 @@ package com.swordfish.lemuroid.app.mobile.feature.look
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
@@ -62,7 +64,10 @@ fun LookPanel(
 
         Text(stringResource(R.string.look_shell), style = MaterialTheme.typography.titleMedium)
         if (kinds.size > 1) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 kinds.forEach { option ->
                     FilterChip(
                         selected = kind == option,
@@ -122,7 +127,7 @@ private fun ShellSwatch(
                 .background(Brush.verticalGradient(listOf(palette.light, palette.shell, palette.dark))),
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.size(16.dp).background(palette.key, CircleShape))
+            Box(Modifier.size(16.dp).background(palette.face, CircleShape))
         }
         Text(
             text = stringResource(palette.nameId),

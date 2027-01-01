@@ -18,9 +18,31 @@ enum class ConsoleKind(
     /** Steps between two states that rewind remembers. */
     val rewindInterval: Int,
     val hasStick: Boolean = false,
-    /** The color profiles were measured on screens like this one. */
+    /** Off where the game has no colors of its own, or already expects a screen like this phone's. */
     val hasColorProfiles: Boolean = true,
+    val hasShoulders: Boolean = true,
 ) {
+    GB(
+        systemId = SystemID.GB,
+        nameId = R.string.console_gb,
+        defaultShell = ShellPalette.RETRO,
+        screens = listOf(Size(160f, 144f)),
+        parts = emptyList(),
+        wholePixels = true,
+        rewindInterval = 2,
+        hasColorProfiles = false,
+        hasShoulders = false,
+    ),
+    GBC(
+        systemId = SystemID.GBC,
+        nameId = R.string.console_gbc,
+        defaultShell = ShellPalette.GRAPE,
+        screens = listOf(Size(160f, 144f)),
+        parts = emptyList(),
+        wholePixels = true,
+        rewindInterval = 2,
+        hasShoulders = false,
+    ),
     GBA(
         systemId = SystemID.GBA,
         nameId = R.string.console_gba,

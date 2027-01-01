@@ -34,6 +34,8 @@ class LibraryViewModel(
         val kind: ConsoleKind? = null,
     ) {
         ALL,
+        GB(ConsoleKind.GB),
+        GBC(ConsoleKind.GBC),
         GBA(ConsoleKind.GBA),
         DS(ConsoleKind.DS),
         N3DS(ConsoleKind.N3DS),
@@ -99,9 +101,9 @@ class LibraryViewModel(
         val filtered =
             when (filter) {
                 Filter.ALL -> games
-                Filter.GBA, Filter.DS, Filter.N3DS -> games.filter { it.systemId == filter.kind?.systemId?.dbname }
                 Filter.FAVORITES -> games.filter { it.isFavorite }
                 Filter.RECENT -> games.filter { it.lastPlayedAt != null }.sortedByDescending { it.lastPlayedAt }
+                else -> games.filter { it.systemId == filter.kind?.systemId?.dbname }
             }
         return if (query.isEmpty()) filtered else filtered.filter { it.title.contains(query, ignoreCase = true) }
     }

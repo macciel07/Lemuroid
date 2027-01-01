@@ -431,6 +431,8 @@ private fun FilterChips(
 private fun LibraryViewModel.Filter.label(): Int =
     when (this) {
         LibraryViewModel.Filter.ALL -> R.string.library_filter_all
+        LibraryViewModel.Filter.GB -> R.string.console_gb
+        LibraryViewModel.Filter.GBC -> R.string.console_gbc
         LibraryViewModel.Filter.GBA -> R.string.console_gba
         LibraryViewModel.Filter.DS -> R.string.console_ds
         LibraryViewModel.Filter.N3DS -> R.string.console_3ds

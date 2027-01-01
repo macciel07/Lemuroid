@@ -36,8 +36,8 @@ data class ConsoleLayout(
     val lens: Rect,
     val dpad: Rect,
     val face: Rect,
-    val left: Rect,
-    val right: Rect,
+    val left: Rect?,
+    val right: Rect?,
     val select: Rect,
     val start: Rect,
     val menu: Rect,
@@ -66,18 +66,17 @@ data class ConsoleLayout(
         }
 
     companion object {
-        private const val GAME_WIDTH = 240f
-        private const val GAME_HEIGHT = 160f
         private const val UNFOLDED_MIN_DP = 560f
 
         /** Whole multiples only, so that every console pixel is exactly the same size on screen. */
         private fun gameSize(
+            screen: Size,
             availableWidth: Float,
             availableHeight: Float,
         ): Size {
-            val exact = min(availableWidth / GAME_WIDTH, availableHeight / GAME_HEIGHT)
+            val exact = min(availableWidth / screen.width, availableHeight / screen.height)
             val scale = if (exact >= 1f) floor(exact) else max(exact, 0.1f)
-            return Size(GAME_WIDTH * scale, GAME_HEIGHT * scale)
+            return Size(screen.width * scale, screen.height * scale)
         }
 
         /** Only the screens, for when a gamepad is connected. */
@@ -86,7 +85,7 @@ data class ConsoleLayout(
             window: Size,
         ): List<Rect> {
             if (kind.screens.size > 1) return TwoScreenLayouts(kind, window).screensOnly()
-            val size = gameSize(window.width, window.height)
+            val size = gameSize(kind.screens.first(), window.width, window.height)
             return listOf(rect(round((window.width - size.width) / 2), round((window.height - size.height) / 2), size))
         }
 
@@ -111,27 +110,29 @@ data class ConsoleLayout(
                 }
             }
             return when {
-                unfolded && upright -> open(window, cutoutTop)
-                unfolded -> clamshell(window, cutoutTop)
-                upright -> cover(window, cutoutTop)
-                else -> classic(window, cutoutLeft, cutoutRight)
+                unfolded && upright -> open(kind, window, cutoutTop)
+                unfolded -> clamshell(kind, window, cutoutTop)
+                upright -> cover(kind, window, cutoutTop)
+                else -> classic(kind, window, cutoutLeft, cutoutRight)
             }
         }
 
         private fun cover(
+            kind: ConsoleKind,
             window: Size,
             cutoutTop: Float,
         ): ConsoleLayout {
             val u = window.width / 369f
             val (w, h) = window
-            val size = gameSize(w, h * 0.5f)
+            val size = gameSize(kind.screens.first(), w, h * 0.5f)
             val top = round(max(18 * u, cutoutTop + 8 * u))
             val game = rect(round((w - size.width) / 2), top, size)
             val lens = Rect(0f, -40 * u, w, game.bottom + 34 * u)
 
             val bodyTop = lens.bottom
             val shoulderY = bodyTop + 18 * u
-            val centerY = bodyTop + 62 * u + (h - bodyTop - 62 * u) * 0.40f
+            val controlsTop = if (kind.hasShoulders) bodyTop + 62 * u else bodyTop + 16 * u
+            val centerY = controlsTop + (h - controlsTop) * 0.40f
             val bottomY = h - 52 * u
             return ConsoleLayout(
                 posture = ConsolePosture.COVER,
@@ -141,8 +142,8 @@ data class ConsoleLayout(
                 lens = lens,
                 dpad = square(94 * u, centerY, 152 * u),
                 face = square(w - 92 * u, centerY - 6 * u, 164 * u),
-                left = Rect(16 * u, shoulderY, 124 * u, shoulderY + 46 * u),
-                right = Rect(w - 124 * u, shoulderY, w - 16 * u, shoulderY + 46 * u),
+                left = Rect(16 * u, shoulderY, 124 * u, shoulderY + 46 * u).takeIf { kind.hasShoulders },
+                right = Rect(w - 124 * u, shoulderY, w - 16 * u, shoulderY + 46 * u).takeIf { kind.hasShoulders },
                 select = centered(w / 2 - 47 * u, centerY + 134 * u, 88 * u, 58 * u),
                 start = centered(w / 2 + 47 * u, centerY + 134 * u, 88 * u, 58 * u),
                 menu = square(46 * u, bottomY, 48 * u),
@@ -154,19 +155,20 @@ data class ConsoleLayout(
         }
 
         private fun open(
+            kind: ConsoleKind,
             window: Size,
             cutoutTop: Float,
         ): ConsoleLayout {
             val u = window.width / 707f
             val (w, h) = window
             val top = round(max(26 * u, cutoutTop + 6 * u))
-            val size = gameSize(w - 40 * u, h - top - 34 * u - 318 * u)
+            val size = gameSize(kind.screens.first(), w - 40 * u, h - top - 34 * u - 318 * u)
             val game = rect(round((w - size.width) / 2), top, size)
             val lens = Rect(game.left - 22 * u, 10 * u, game.right + 22 * u, game.bottom + 34 * u)
 
             val bodyTop = lens.bottom
             val shoulderY = bodyTop + 14 * u
-            val controlsTop = shoulderY + 46 * u
+            val controlsTop = if (kind.hasShoulders) shoulderY + 46 * u else shoulderY
             val centerY = controlsTop + (h - controlsTop) * 0.49f
             return ConsoleLayout(
                 posture = ConsolePosture.OPEN,
@@ -176,8 +178,8 @@ data class ConsoleLayout(
                 lens = lens,
                 dpad = square(128 * u, centerY, 180 * u),
                 face = square(w - 128 * u, centerY - 4 * u, 192 * u),
-                left = Rect(22 * u, shoulderY, 172 * u, shoulderY + 46 * u),
-                right = Rect(w - 172 * u, shoulderY, w - 22 * u, shoulderY + 46 * u),
+                left = Rect(22 * u, shoulderY, 172 * u, shoulderY + 46 * u).takeIf { kind.hasShoulders },
+                right = Rect(w - 172 * u, shoulderY, w - 22 * u, shoulderY + 46 * u).takeIf { kind.hasShoulders },
                 select = centered(w / 2 - 58 * u, centerY + 48 * u, 98 * u, 62 * u),
                 start = centered(w / 2 + 58 * u, centerY + 48 * u, 98 * u, 62 * u),
                 menu = square(w / 2, centerY - 38 * u, 54 * u),
@@ -189,6 +191,7 @@ data class ConsoleLayout(
         }
 
         private fun clamshell(
+            kind: ConsoleKind,
             window: Size,
             cutoutTop: Float,
         ): ConsoleLayout {
@@ -196,12 +199,12 @@ data class ConsoleLayout(
             val (w, h) = window
             val hinge = round(h / 2)
             val top = round(max(13 * u, cutoutTop + 4 * u))
-            val size = gameSize(w - 56 * u, hinge - top - 32 * u)
+            val size = gameSize(kind.screens.first(), w - 56 * u, hinge - top - 32 * u)
             val game = rect(round((w - size.width) / 2), top, size)
             val lens = Rect(game.left - 24 * u, 4 * u, game.right + 24 * u, game.bottom + 24 * u)
 
             val shoulderY = hinge + 16 * u
-            val controlsTop = shoulderY + 46 * u
+            val controlsTop = if (kind.hasShoulders) shoulderY + 46 * u else shoulderY
             val centerY = controlsTop + (h - controlsTop) * 0.48f
             val speakerX = lens.left / 2
             return ConsoleLayout(
@@ -212,8 +215,8 @@ data class ConsoleLayout(
                 lens = lens,
                 dpad = square(142 * u, centerY, 188 * u),
                 face = square(w - 142 * u, centerY - 4 * u, 200 * u),
-                left = Rect(22 * u, shoulderY, 190 * u, shoulderY + 46 * u),
-                right = Rect(w - 190 * u, shoulderY, w - 22 * u, shoulderY + 46 * u),
+                left = Rect(22 * u, shoulderY, 190 * u, shoulderY + 46 * u).takeIf { kind.hasShoulders },
+                right = Rect(w - 190 * u, shoulderY, w - 22 * u, shoulderY + 46 * u).takeIf { kind.hasShoulders },
                 select = centered(w / 2 - 62 * u, centerY + 54 * u, 104 * u, 62 * u),
                 start = centered(w / 2 + 62 * u, centerY + 54 * u, 104 * u, 62 * u),
                 menu = square(w / 2, centerY - 36 * u, 54 * u),
@@ -229,13 +232,14 @@ data class ConsoleLayout(
         }
 
         private fun classic(
+            kind: ConsoleKind,
             window: Size,
             cutoutLeft: Float,
             cutoutRight: Float,
         ): ConsoleLayout {
             val u = window.height / 369f
             val (w, h) = window
-            val size = gameSize(w - 2 * 180 * u, h - 44 * u)
+            val size = gameSize(kind.screens.first(), w - 2 * 180 * u, h - 44 * u)
             val game = rect(round((w - size.width) / 2), round((h - size.height) / 2 - 6 * u), size)
             val lens = Rect(game.left - 24 * u, game.top - 13 * u, game.right + 24 * u, game.bottom + 25 * u)
 
@@ -253,8 +257,8 @@ data class ConsoleLayout(
                 lens = lens,
                 dpad = square(leftX, h * 0.505f, padSize),
                 face = square(rightX, h * 0.49f, faceSize),
-                left = Rect(leftX - shoulderHalf, 14 * u, leftX + shoulderHalf, 60 * u),
-                right = Rect(rightX - shoulderHalf, 14 * u, rightX + shoulderHalf, 60 * u),
+                left = Rect(leftX - shoulderHalf, 14 * u, leftX + shoulderHalf, 60 * u).takeIf { kind.hasShoulders },
+                right = Rect(rightX - shoulderHalf, 14 * u, rightX + shoulderHalf, 60 * u).takeIf { kind.hasShoulders },
                 select = centered(leftX - 28 * u, bottomY, 84 * u, 58 * u),
                 menu = square(leftX + 46 * u, bottomY, 48 * u),
                 rewind = square(rightX - 61 * u, bottomY, 42 * u),

@@ -12,7 +12,10 @@ import java.io.File
 import java.util.Properties
 import kotlin.math.pow
 
-/** One plastic. [label] is what gets printed on it, [keyLight], [key] and [keyDark] are the buttons. */
+/**
+ * One plastic. [label] is what gets printed on it, [keyLight], [key] and [keyDark] are the buttons. The round
+ * ones can have a color of their own, [face].
+ */
 enum class ShellPalette(
     @StringRes val nameId: Int,
     val light: Color,
@@ -26,6 +29,10 @@ enum class ShellPalette(
     val key: Color = Color(0xFFCBC6DC),
     val keyDark: Color = Color(0xFFA49DBD),
     val keyText: Color = Color(0xFF6A6290),
+    val faceLight: Color = keyLight,
+    val face: Color = key,
+    val faceDark: Color = keyDark,
+    val faceText: Color = keyText,
 ) {
     INDIGO(
         R.string.shell_indigo,
@@ -113,6 +120,66 @@ enum class ShellPalette(
         groove = Color(0xFF8D3D0F),
         highlight = Color(0xFFFFD6B4),
         keyText = Color(0xFF9A6646),
+    ),
+    RETRO(
+        R.string.shell_retro,
+        light = Color(0xFFDAD6CC),
+        shell = Color(0xFFC3BEB2),
+        dark = Color(0xFFA19C8F),
+        engraved = Color(0xFF5A564C),
+        groove = Color(0xFF6F6A5E),
+        highlight = Color(0xFFF4F1E8),
+        label = Color(0xFF474C85),
+        keyLight = Color(0xFF56565F),
+        key = Color(0xFF3D3D45),
+        keyDark = Color(0xFF27272D),
+        keyText = Color(0xFFB4B4C0),
+        faceLight = Color(0xFFBE4F7E),
+        face = Color(0xFF9A2D60),
+        faceDark = Color(0xFF731D47),
+        faceText = Color(0xFFF4CBDB),
+    ),
+    GRAPE(
+        R.string.shell_grape,
+        light = Color(0xFFB277DA),
+        shell = Color(0xFF8D47B6),
+        dark = Color(0xFF66298A),
+        engraved = Color(0xFF3B1157),
+        groove = Color(0xFF4C1A6B),
+        highlight = Color(0xFFDEB5F6),
+        label = Color(0xFFDEB5F6),
+        keyLight = Color(0xFF56565F),
+        key = Color(0xFF3D3D45),
+        keyDark = Color(0xFF27272D),
+        keyText = Color(0xFFB4B4C0),
+    ),
+    LEMON(
+        R.string.shell_lemon,
+        light = Color(0xFFFFE168),
+        shell = Color(0xFFF4C630),
+        dark = Color(0xFFC99B14),
+        engraved = Color(0xFF6B5005),
+        groove = Color(0xFF88670B),
+        highlight = Color(0xFFFFF3BE),
+        label = Color(0xFF6B5005),
+        keyLight = Color(0xFF56565F),
+        key = Color(0xFF3D3D45),
+        keyDark = Color(0xFF27272D),
+        keyText = Color(0xFFB4B4C0),
+    ),
+    KIWI(
+        R.string.shell_kiwi,
+        light = Color(0xFFB9E452),
+        shell = Color(0xFF92C828),
+        dark = Color(0xFF6A9815),
+        engraved = Color(0xFF37530A),
+        groove = Color(0xFF486A10),
+        highlight = Color(0xFFE4F8AC),
+        label = Color(0xFF37530A),
+        keyLight = Color(0xFF56565F),
+        key = Color(0xFF3D3D45),
+        keyDark = Color(0xFF27272D),
+        keyText = Color(0xFFB4B4C0),
     ),
 }
 

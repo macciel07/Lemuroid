@@ -21,13 +21,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The cores repository is huge and we only need three of them.
+      # The cores repository is huge and we only need four of them.
       - uses: actions/checkout@v4
         with:
           repository: Swordfish90/LemuroidCores
           ref: 88369275e5dd705603cbe3df29cb659fe966ebb2
           path: lemuroid-cores
           sparse-checkout: |
+            lemuroid_core_gambatte
             lemuroid_core_mgba
             lemuroid_core_melonds
             lemuroid_core_azahar
@@ -61,7 +62,7 @@ jobs:
         run: |
           version="0.1.${INDIGO_BUILD}"
           apk=$(find lemuroid-app/build/outputs/apk/freeBundle/release -name '*.apk' | head -1)
-          for core in mgba melonds azahar; do unzip -l "$apk" | grep "lib${core}_libretro_android.so"; done
+          for core in gambatte mgba melonds azahar; do unzip -l "$apk" | grep "lib${core}_libretro_android.so"; done
           mv "$apk" "indigo-${version}.apk"
           # GitHub sometimes answers with a passing error, which should not cost a whole build.
           for attempt in 1 2 3 4 5; do

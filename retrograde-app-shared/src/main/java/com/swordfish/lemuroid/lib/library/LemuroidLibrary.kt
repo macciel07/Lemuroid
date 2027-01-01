@@ -406,6 +406,6 @@ class LemuroidLibrary(
         const val MAX_BUFFER_SIZE = 200
         const val MAX_TIME = 5000
 
-        val SUPPORTED_SYSTEMS = setOf(SystemID.GBA, SystemID.NDS, SystemID.NINTENDO_3DS)
+        val SUPPORTED_SYSTEMS = setOf(SystemID.GB, SystemID.GBC, SystemID.GBA, SystemID.NDS, SystemID.NINTENDO_3DS)
     }
 }

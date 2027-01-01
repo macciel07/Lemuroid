@@ -76,9 +76,11 @@ fun CartridgeLaunch(
                 .background(Color(0xF20F0C1F))
                 .clickable(remember { MutableInteractionSource() }, indication = null) { finish() },
     ) {
-        val isCard = ConsoleKind.of(game.systemId) != ConsoleKind.GBA
-        val cartridgeWidth = min(maxWidth, maxHeight) * (if (isCard) 0.42f else 0.62f)
-        val cartridgeHeight = cartridgeWidth * (if (isCard) 1.06f else 0.66f)
+        val kind = ConsoleKind.of(game.systemId)
+        val isCard = kind.screens.size > 1
+        val isWide = kind == ConsoleKind.GBA
+        val cartridgeWidth = min(maxWidth, maxHeight) * (if (isWide) 0.62f else 0.42f)
+        val cartridgeHeight = cartridgeWidth * (if (isWide) 0.66f else if (isCard) 1.06f else 1.14f)
         val consoleHeight = maxHeight * 0.30f
 
         Cartridge(
