@@ -27,8 +27,8 @@ object ReleaseDates {
     private val PAIRS =
         listOf(
             listOf("pokemonred", "pokemonblue", "pokemongreen"),
-            listOf("pokemonsilver", "pokemongold"),
-            listOf("pokemonsoulsilver", "pokemonheartgold"),
+            listOf("pokemongold", "pokemonsilver"),
+            listOf("pokemonheartgold", "pokemonsoulsilver"),
             listOf("pokemonomegaruby", "pokemonalphasapphire"),
             listOf("pokemonsun", "pokemonmoon"),
             listOf("pokemonultrasun", "pokemonultramoon"),
