@@ -11,8 +11,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -80,20 +78,6 @@ fun BackupDialog(onDismiss: () -> Unit) {
             }
         }
 
-    var copy by remember { mutableStateOf(SaveBackup.copy(context)) }
-    val copyPicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-            if (uri == null) return@rememberLauncherForActivityResult
-            busy = true
-            scope.launch {
-                SaveBackup.setCopyTarget(context, uri)
-                SaveBackup.run(context, force = true)
-                lastBackup = SaveBackup.lastBackupAt(context)
-                copy = SaveBackup.copy(context)
-                busy = false
-            }
-        }
-
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(stringResource(R.string.backup_title)) },
@@ -126,7 +110,6 @@ fun BackupDialog(onDismiss: () -> Unit) {
                             val before = lastBackup
                             val success = SaveBackup.run(context, force = true)
                             lastBackup = SaveBackup.lastBackupAt(context)
-                            copy = SaveBackup.copy(context)
                             message =
                                 context.getString(
                                     when {
@@ -145,43 +128,6 @@ fun BackupDialog(onDismiss: () -> Unit) {
                     onClick = { picker.launch(arrayOf("application/zip", "application/octet-stream")) },
                 ) { Text(stringResource(R.string.backup_restore)) }
                 message?.let { Text(it) }
-                HorizontalDivider()
-                Text(stringResource(R.string.backup_copy_title), style = MaterialTheme.typography.titleSmall)
-                Text(
-                    copy.let {
-                        when {
-                            it == null -> stringResource(R.string.backup_copy_description)
-                            it.failed -> stringResource(R.string.backup_copy_failed)
-                            it.lastAt == 0L -> stringResource(R.string.backup_copy_waiting)
-                            else ->
-                                stringResource(
-                                    R.string.backup_copy_last,
-                                    DateUtils.getRelativeTimeSpanString(
-                                        it.lastAt,
-                                        System.currentTimeMillis(),
-                                        DateUtils.MINUTE_IN_MILLIS,
-                                    ),
-                                )
-                        }
-                    },
-                )
-                FilledTonalButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !busy,
-                    onClick = { copyPicker.launch(SaveBackup.COPY_NAME) },
-                ) {
-                    Text(stringResource(if (copy == null) R.string.backup_copy_choose else R.string.backup_copy_change))
-                }
-                if (copy != null) {
-                    TextButton(
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !busy,
-                        onClick = {
-                            SaveBackup.setCopyTarget(context, null)
-                            copy = null
-                        },
-                    ) { Text(stringResource(R.string.backup_copy_stop)) }
-                }
             }
         },
         confirmButton = {

@@ -325,7 +325,7 @@
     <string name="library_no_year">Year unknown</string>
     <string name="library_sort_name">Order by name</string>
     <string name="library_sort_year">Order by year</string>
-    <string name="game_menu_rewind">Go back a little</string>
+    <string name="game_menu_rewind">Go back %1$d s</string>
     <string name="game_menu_sound_on">Sound on</string>
     <string name="game_menu_sound_off">Sound off</string>
     <string name="game_menu_saves">Saves</string>
@@ -340,14 +340,6 @@
     <string name="performance_stalls">The phone keeps up, with a few isolated hitches. They fade as effects get saved.</string>
     <string name="performance_edge">At the limit. Heavy scenes may slow down.</string>
     <string name="performance_slow">The phone is not keeping up with this game.</string>
-    <string name="backup_copy_title">Copy outside the phone</string>
-    <string name="backup_copy_description">Choose Google Drive, or another cloud, and the saves are also updated there by themselves after you play.</string>
-    <string name="backup_copy_choose">Choose where</string>
-    <string name="backup_copy_change">Change place</string>
-    <string name="backup_copy_stop">Stop this copy</string>
-    <string name="backup_copy_last">Updated: %1$s</string>
-    <string name="backup_copy_waiting">The first copy will be made when there are saves.</string>
-    <string name="backup_copy_failed">The last copy could not be made. It will be tried again next time; if it keeps failing, choose the place again.</string>
     <string name="page_time">Played</string>
     <string name="page_since">Started</string>
     <string name="page_last">Last time</string>

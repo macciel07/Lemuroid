@@ -246,7 +246,7 @@
     <string name="library_no_year">Sem ano</string>
     <string name="library_sort_name">Ordenar por nome</string>
     <string name="library_sort_year">Ordenar por ano</string>
-    <string name="game_menu_rewind">Voltar um pouco</string>
+    <string name="game_menu_rewind">Voltar %1$d s</string>
     <string name="game_menu_sound_on">Som ligado</string>
     <string name="game_menu_sound_off">Som desligado</string>
     <string name="game_menu_saves">Saves</string>
@@ -261,14 +261,6 @@
     <string name="performance_stalls">O celular dá conta, com algumas travadas isoladas. Elas diminuem conforme os efeitos ficam salvos.</string>
     <string name="performance_edge">No limite. Cenas pesadas podem ficar lentas.</string>
     <string name="performance_slow">O celular não está dando conta deste jogo.</string>
-    <string name="backup_copy_title">Cópia fora do celular</string>
-    <string name="backup_copy_description">Escolha o Google Drive, ou outra nuvem, e os saves também são atualizados lá sozinhos depois que você joga.</string>
-    <string name="backup_copy_choose">Escolher onde guardar</string>
-    <string name="backup_copy_change">Trocar o lugar</string>
-    <string name="backup_copy_stop">Parar essa cópia</string>
-    <string name="backup_copy_last">Atualizada: %1$s</string>
-    <string name="backup_copy_waiting">A primeira cópia será feita quando houver saves.</string>
-    <string name="backup_copy_failed">Não deu para atualizar a cópia. Ela será tentada de novo na próxima vez; se continuar, escolha o lugar outra vez.</string>
     <string name="page_time">Jogado</string>
     <string name="page_since">Começou em</string>
     <string name="page_last">Última vez</string>

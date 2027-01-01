@@ -54,6 +54,7 @@ import com.swordfish.lemuroid.app.mobile.feature.game.console.ConsoleColors
 import com.swordfish.lemuroid.app.mobile.feature.look.Look
 import com.swordfish.lemuroid.app.mobile.feature.look.ShellPalette
 import com.swordfish.lemuroid.app.shared.GameMenuContract
+import com.swordfish.lemuroid.app.shared.game.BaseGameScreenViewModel
 import com.swordfish.lemuroid.lib.saves.SaveInfo
 import com.swordfish.lemuroid.lib.saves.StatesManager
 import com.swordfish.lemuroid.lib.saves.StatesPreviewManager
@@ -103,7 +104,7 @@ fun GameMenuHome(
         )
         if (Look.kind.rewindInterval > 0) {
             MenuKey(
-                text = stringResource(R.string.game_menu_rewind),
+                text = stringResource(R.string.game_menu_rewind, BaseGameScreenViewModel.shortRewindSeconds(Look.kind)),
                 icon = Icons.Default.FastRewind,
                 onClick = { onResult { putExtra(GameMenuContract.RESULT_REWIND, true) } },
                 modifier = Modifier.weight(1f),
