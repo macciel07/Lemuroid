@@ -63,5 +63,11 @@ jobs:
           apk=$(find lemuroid-app/build/outputs/apk/freeBundle/release -name '*.apk' | head -1)
           for core in mgba melonds azahar; do unzip -l "$apk" | grep "lib${core}_libretro_android.so"; done
           mv "$apk" "indigo-${version}.apk"
-          gh release create "v${version}" "indigo-${version}.apk" \
-            --title "Índigo ${version}" --notes "$(git log -1 --format=%B)" --target "$GITHUB_SHA"
+          # GitHub sometimes answers with a passing error, which should not cost a whole build.
+          for attempt in 1 2 3 4 5; do
+            gh release create "v${version}" "indigo-${version}.apk" \
+              --title "Índigo ${version}" --notes "$(git log -1 --format=%B)" --target "$GITHUB_SHA" && exit 0
+            sleep $((attempt * 10))
+            gh release delete "v${version}" --yes 2>/dev/null || true
+          done
+          exit 1
