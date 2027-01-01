@@ -1376,7 +1376,8 @@ data class GameSystem(
                                     CoreVariable("citra_graphics_api", "OpenGL"),
                                     // The app cuts the picture in two by itself and counts on this shape.
                                     CoreVariable("citra_layout_option", "default"),
-                                    CoreVariable("citra_resolution_factor", "2"),
+                                    // Drawn larger than the screen and scaled down, which also smooths the edges.
+                                    CoreVariable("citra_resolution_factor", "4"),
                                     CoreVariable("citra_enable_motion", "disabled"),
                                     CoreVariable("citra_enable_touch_touchscreen", "enabled"),
                                     CoreVariable("citra_enable_mouse_touchscreen", "disabled"),
@@ -1390,6 +1391,10 @@ data class GameSystem(
                                     ExposedSetting(
                                         "citra_shaders_accurate_mul",
                                         R.string.setting_citra_use_acc_mul,
+                                    ),
+                                    ExposedSetting(
+                                        "citra_texture_filter",
+                                        R.string.setting_citra_texture_filter,
                                     ),
                                 ),
                             supportsLibretroVFS = true,

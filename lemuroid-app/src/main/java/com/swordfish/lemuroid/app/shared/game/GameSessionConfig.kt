@@ -10,6 +10,7 @@ import com.swordfish.lemuroid.app.mobile.feature.settings.SettingsManager
 import com.swordfish.lemuroid.lib.game.GameLoader
 import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
+import com.swordfish.lemuroid.lib.library.SystemID
 import com.swordfish.lemuroid.lib.storage.RomFiles
 import com.swordfish.libretrodroid.ImmersiveMode
 import com.swordfish.libretrodroid.Variable
@@ -31,6 +32,8 @@ internal object GameSessionConfig {
                 context,
                 android.Manifest.permission.RECORD_AUDIO,
             ) == PackageManager.PERMISSION_GRANTED
+
+        if (gameData.game.systemId == SystemID.NINTENDO_3DS.dbname) PictureFixes.install(gameData.savesDirectory)
 
         return SessionConfig(
             coreFilePath = gameData.coreLibrary,

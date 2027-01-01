@@ -172,11 +172,12 @@ private fun DrawScope.drawControlSeats(layout: ConsoleLayout) {
     val u = layout.unit
 
     // Shallow dish around the directional pad.
-    drawDish(layout.dpad, 5 * u)
+    // With more controls around there is no room for the seats to spill over their own area.
+    drawDish(layout.dpad, if (layout.fourButtons) 0f else 5 * u)
     layout.stick?.let { drawDish(it, 0f) }
 
     if (layout.fourButtons) {
-        drawDish(layout.face, 5 * u)
+        drawDish(layout.face, 0f)
         return
     }
 

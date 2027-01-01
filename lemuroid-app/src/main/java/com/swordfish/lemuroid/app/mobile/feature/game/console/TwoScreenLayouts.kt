@@ -151,9 +151,9 @@ internal class TwoScreenLayouts(
                 leftTrigger = Rect(leftX + half - 56 * u, shoulderY, leftX + half, shoulderY + 42 * u),
                 right = Rect(rightX - half + 62 * u, shoulderY, rightX + half, shoulderY + 42 * u),
                 rightTrigger = Rect(rightX - half, shoulderY, rightX - half + 56 * u, shoulderY + 42 * u),
-                stick = square(leftX, hinge + 118 * u, 120 * u),
-                dpad = square(leftX, hinge + 231 * u, 104 * u),
-                face = square(rightX, hinge + 158 * u, 168 * u),
+                stick = square(leftX, hinge + 115 * u, 104 * u),
+                dpad = square(leftX, hinge + 229 * u, 104 * u),
+                face = square(rightX, hinge + 172 * u, 160 * u),
                 menu = square(leftX - 48 * u, pillsY, 48 * u),
                 select = centered(leftX + 28 * u, pillsY, 88 * u, 58 * u),
                 fast = square(rightX + 48 * u, pillsY, 48 * u),
@@ -161,8 +161,8 @@ internal class TwoScreenLayouts(
             )
         } else {
             common.copy(
-                dpad = square(leftX, hinge + 146 * u, 160 * u),
-                face = square(rightX, hinge + 146 * u, 168 * u),
+                dpad = square(leftX, hinge + 146 * u, 156 * u),
+                face = square(rightX, hinge + 146 * u, 160 * u),
                 menu = square(leftX, hinge + 256 * u, 50 * u),
                 select = centered(leftX, pillsY, 98 * u, 58 * u),
                 rewind = square(rightX - 34 * u, hinge + 256 * u, 50 * u),
