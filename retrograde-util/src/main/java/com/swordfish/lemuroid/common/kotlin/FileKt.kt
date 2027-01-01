@@ -37,6 +37,7 @@ import java.util.zip.GZIPOutputStream
 import java.util.zip.ZipInputStream
 
 private const val CRC32_BYTE_ARRAY_SIZE = 16 * 1024
+private const val COPY_BUFFER_SIZE = 128 * 1024
 private const val GZIP_INPUT_STREAM_BUFFER_SIZE = 8 * 1024
 private const val MAX_INITIAL_READ_SIZE = 128 * 1024 * 1024
 
@@ -72,11 +73,19 @@ fun File.calculateSha256(): String {
     return digest.digest().joinToString("") { "%02x".format(it) }
 }
 
+/** The file only shows up once it is complete. Half a game left by a closed app would look like a broken one. */
 fun InputStream.writeToFile(file: File) {
-    this.use { inputStream ->
-        file.outputStream().use { outputStream ->
-            inputStream.copyTo(outputStream)
+    file.parentFile?.mkdirs()
+    val partial = File(file.path + ".part")
+    try {
+        this.use { inputStream ->
+            partial.outputStream().use { outputStream ->
+                inputStream.copyTo(outputStream, COPY_BUFFER_SIZE)
+            }
         }
+        if (!partial.renameTo(file)) throw IOException("Cannot create ${file.name}")
+    } finally {
+        partial.delete()
     }
 }
 
@@ -96,6 +105,11 @@ fun ZipInputStream.extractEntryToFile(
 fun File.isZipped() = extension == "zip"
 
 fun DocumentFile.isZipped() = type == "application/zip"
+
+fun File.isSevenZipped() = extension.equals(SevenZip.EXTENSION, ignoreCase = true)
+
+// Not every phone knows the type of these files, the name is what counts.
+fun DocumentFile.isSevenZipped() = name.orEmpty().endsWith(".${SevenZip.EXTENSION}", ignoreCase = true)
 
 fun File.writeBytesAtomic(data: ByteArray) {
     val atomicFile = AtomicFile(this)

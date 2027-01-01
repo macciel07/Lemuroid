@@ -5,7 +5,9 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
 import androidx.leanback.preference.LeanbackPreferenceFragment
+import com.swordfish.lemuroid.common.kotlin.SevenZip
 import com.swordfish.lemuroid.common.kotlin.extractEntryToFile
+import com.swordfish.lemuroid.common.kotlin.isSevenZipped
 import com.swordfish.lemuroid.common.kotlin.isZipped
 import com.swordfish.lemuroid.common.kotlin.writeToFile
 import com.swordfish.lemuroid.lib.R
@@ -21,6 +23,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import timber.log.Timber
 import java.io.File
+import java.io.FileInputStream
 import java.io.InputStream
 import java.util.zip.ZipInputStream
 
@@ -136,6 +139,7 @@ class StorageAccessFrameworkProvider(
         val isZipped = originalDocument.isZipped() && originalDocument.name != game.fileName
 
         return when {
+            originalDocument.isSevenZipped() -> getGameRomFilesSevenZipped(game, originalDocument)
             isZipped && dataFiles.isEmpty() -> getGameRomFilesZipped(game, originalDocument)
             allowVirtualFiles -> getGameRomFilesVirtual(game, dataFiles)
             else -> getGameRomFilesStandard(game, dataFiles, originalDocument)
@@ -166,6 +170,19 @@ class StorageAccessFrameworkProvider(
                 context.contentResolver.openInputStream(originalDocument.uri),
             )
         stream.extractEntryToFile(game.fileName, cacheFile)
+        return RomFiles.Standard(listOf(cacheFile))
+    }
+
+    private fun getGameRomFilesSevenZipped(
+        game: Game,
+        originalDocument: DocumentFile,
+    ): RomFiles {
+        val cacheFile = GameCacheUtils.getCacheFileForGame(SAF_CACHE_SUBFOLDER, context, game)
+        if (!cacheFile.exists()) {
+            context.contentResolver.openFileDescriptor(originalDocument.uri, "r")!!.use { descriptor ->
+                SevenZip.extract(FileInputStream(descriptor.fileDescriptor).channel, game.fileName, cacheFile)
+            }
+        }
         return RomFiles.Standard(listOf(cacheFile))
     }
 

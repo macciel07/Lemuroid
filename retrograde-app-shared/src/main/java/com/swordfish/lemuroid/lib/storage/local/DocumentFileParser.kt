@@ -1,12 +1,17 @@
 package com.swordfish.lemuroid.lib.storage.local
 
 import android.content.Context
+import com.swordfish.lemuroid.common.kotlin.SevenZip
 import com.swordfish.lemuroid.common.kotlin.calculateCrc32
 import com.swordfish.lemuroid.common.kotlin.toStringCRC32
+import com.swordfish.lemuroid.lib.library.GameSystem
+import com.swordfish.lemuroid.lib.library.LemuroidLibrary
 import com.swordfish.lemuroid.lib.storage.BaseStorageFile
 import com.swordfish.lemuroid.lib.storage.StorageFile
 import com.swordfish.lemuroid.lib.storage.scanner.SerialScanner
 import timber.log.Timber
+import java.io.FileInputStream
+import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 
@@ -15,17 +20,63 @@ object DocumentFileParser {
     private const val SINGLE_ARCHIVE_THRESHOLD = 0.9
     private const val MAX_SIZE_CRC32 = 1_000_000_000
 
+    private val GAME_EXTENSIONS =
+        LemuroidLibrary.SUPPORTED_SYSTEMS.flatMap { GameSystem.findById(it.dbname).uniqueExtensions }.toSet()
+
     fun parseDocumentFile(
         context: Context,
         baseStorageFile: BaseStorageFile,
     ): StorageFile =
-        if (baseStorageFile.extension == "zip") {
-            Timber.d("Detected zip file. ${baseStorageFile.name}")
-            parseZipFile(context, baseStorageFile)
-        } else {
-            Timber.d("Detected standard file. ${baseStorageFile.name}")
-            parseStandardFile(context, baseStorageFile)
+        when (baseStorageFile.extension.lowercase(Locale.US)) {
+            "zip" -> {
+                Timber.d("Detected zip file. ${baseStorageFile.name}")
+                parseZipFile(context, baseStorageFile)
+            }
+            SevenZip.EXTENSION -> {
+                Timber.d("Detected 7z file. ${baseStorageFile.name}")
+                parseSevenZipFile(context, baseStorageFile)
+            }
+            else -> {
+                Timber.d("Detected standard file. ${baseStorageFile.name}")
+                parseStandardFile(context, baseStorageFile)
+            }
         }
+
+    // A damaged or protected archive must not stop the search for the other games.
+    private fun parseSevenZipFile(
+        context: Context,
+        baseStorageFile: BaseStorageFile,
+    ): StorageFile =
+        runCatching {
+            context.contentResolver.openFileDescriptor(baseStorageFile.uri, "r")?.use { descriptor ->
+                SevenZip.findGame(FileInputStream(descriptor.fileDescriptor).channel, GAME_EXTENSIONS) { entry, open ->
+                    // Only these have something to tell beyond the checksum, and reading them means unpacking.
+                    val diskInfo =
+                        if (entry.name.endsWith(".3ds", ignoreCase = true)) {
+                            SerialScanner.extractInfo(entry.name, open())
+                        } else {
+                            null
+                        }
+                    StorageFile(
+                        entry.name,
+                        entry.size,
+                        entry.crc?.toStringCRC32(),
+                        diskInfo?.serial,
+                        baseStorageFile.uri,
+                        baseStorageFile.uri.path,
+                        diskInfo?.systemID,
+                    )
+                }
+            }
+        }.onFailure { Timber.e(it, "Cannot read ${baseStorageFile.name}") }.getOrNull() ?: withoutGame(baseStorageFile)
+
+    private fun withoutGame(baseStorageFile: BaseStorageFile) =
+        StorageFile(
+            name = baseStorageFile.name,
+            size = baseStorageFile.size,
+            uri = baseStorageFile.uri,
+            path = baseStorageFile.uri.path,
+        )
 
     private fun parseZipFile(
         context: Context,
