@@ -18,17 +18,18 @@
 #include "log.h"
 
 #include "audio.h"
+#include <algorithm>
 #include <cmath>
 #include <memory>
 
 namespace libretrodroid {
 
-Audio::Audio(int32_t sampleRate, double refreshRate, bool preferLowLatencyAudio) {
+Audio::Audio(int32_t sampleRate, double refreshRate, bool preferLowLatencyAudio, bool heavyCore) {
     LOGI("Audio initialization has been called with input sample rate %d", sampleRate);
 
     contentRefreshRate = refreshRate;
     inputSampleRate = sampleRate;
-    audioLatencySettings = findBestLatencySettings(preferLowLatencyAudio);
+    audioLatencySettings = findBestLatencySettings(preferLowLatencyAudio, heavyCore);
     initializeStream();
 }
 
@@ -56,6 +57,11 @@ bool Audio::initializeStream() {
         fifoBuffer = std::make_unique<oboe::FifoBuffer>(2, audioBufferSize);
         temporaryAudioBuffer = std::unique_ptr<int16_t[]>(new int16_t[audioBufferSize]);
         latencyTuner = std::make_unique<oboe::LatencyTuner>(*stream);
+        if (audioLatencySettings->patient) {
+            // Half full of silence. Everything here counts samples, and both channels must stay together.
+            std::fill_n(temporaryAudioBuffer.get(), audioBufferSize, (int16_t) 0);
+            fifoBuffer->write(temporaryAudioBuffer.get(), roundToEven(audioBufferSize / 2));
+        }
         return true;
     } else {
         LOGE("Failed to create stream. Error: %s", oboe::convertToText(result));
@@ -65,9 +71,11 @@ bool Audio::initializeStream() {
     }
 }
 
-std::unique_ptr<Audio::AudioLatencySettings> Audio::findBestLatencySettings(bool preferLowLatencyAudio) {
+std::unique_ptr<Audio::AudioLatencySettings> Audio::findBestLatencySettings(bool preferLowLatencyAudio, bool heavyCore) {
     if (oboe::AudioStreamBuilder::isAAudioRecommended() && preferLowLatencyAudio) {
         return std::make_unique<AudioLatencySettings>(LOW_LATENCY_SETTINGS);
+    } else if (heavyCore) {
+        return std::make_unique<AudioLatencySettings>(PATIENT_LATENCY_SETTINGS);
     } else {
         return std::make_unique<AudioLatencySettings>(DEFAULT_LATENCY_SETTINGS);
     }
@@ -145,6 +153,11 @@ double Audio::computeDynamicBufferConversionFactor(double dt) {
     double integralAdjustment = std::clamp(ki * errorIntegral, -maxi, maxi);
 
     double finalAdjustment = proportionalAdjustment + integralAdjustment;
+
+    if (audioLatencySettings->patient) {
+        double reserve = framesAvailableInBuffer / framesCapacityInBuffer;
+        finalAdjustment += maxSlowdown * std::clamp(1.0 - reserve / lowReserve, 0.0, 1.0);
+    }
 
     LOGD("Audio speed adjustments (p: %f) (i: %f)", proportionalAdjustment, integralAdjustment);
 

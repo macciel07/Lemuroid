@@ -9,44 +9,17 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.app.LemuroidApp
 import com.swordfish.lemuroid.app.mobile.feature.app.LemuroidAppViewModel
-import com.swordfish.lemuroid.app.mobile.feature.gamemenu.coreoptions.GameMenuCoreOptionsScreen
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.coreoptions.GameMenuCoreOptionsViewModel
-import com.swordfish.lemuroid.app.mobile.feature.gamemenu.states.GameMenuStatesScreen
-import com.swordfish.lemuroid.app.mobile.feature.gamemenu.states.GameMenuStatesViewModel
-import com.swordfish.lemuroid.app.mobile.feature.look.Look
-import com.swordfish.lemuroid.app.mobile.feature.look.LookPanel
-import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidModalAdaptiveSheet
-import com.swordfish.lemuroid.app.mobile.shared.compose.ui.lemuroidNavigationEnterTransition
-import com.swordfish.lemuroid.app.mobile.shared.compose.ui.lemuroidNavigationExitTransition
 import com.swordfish.lemuroid.app.shared.GameMenuContract
 import com.swordfish.lemuroid.app.shared.coreoptions.LemuroidCoreOption
 import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
@@ -149,85 +122,29 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                     factory = LemuroidAppViewModel.Factory(applicationContext, sharedPreferences),
                 ),
         ) {
-            val navController = rememberNavController()
-            val navBackStackEntry = navController.currentBackStackEntryAsState()
-            val currentDestination = navBackStackEntry.value?.destination
+            var advanced by rememberSaveable { mutableStateOf(false) }
+            BackHandler(enabled = advanced) { advanced = false }
 
-            val currentRoute =
-                currentDestination
-                    ?.route
-                    ?.let { GameMenuRoute.findByRoute(it) }
-                    ?: GameMenuRoute.HOME
-
-            LemuroidModalAdaptiveSheet(
-                onDismissRequest = { onResult { } },
-                header = { requestDismiss ->
-                    BackHandler(enabled = currentRoute.canGoBack()) { navController.popBackStack() }
-                    GameMenuHeader(
-                        title = stringResource(currentRoute.titleId),
-                        canGoBack = currentRoute.canGoBack(),
-                        onBack = { navController.popBackStack() },
-                        onClose = requestDismiss,
-                    )
-                },
+            GameMenuPanel(
+                title = if (advanced) stringResource(R.string.game_menu_advanced) else gameMenuRequest.game.titleWithoutTags,
+                page = advanced,
+                onBack = { advanced = false }.takeIf { advanced },
+                onClose = { onResult { } },
             ) {
-                NavHost(
-                    modifier =
-                        Modifier
-                            .fillMaxSize(),
-                    navController = navController,
-                    startDestination = GameMenuRoute.HOME.route,
-                    enterTransition = { lemuroidNavigationEnterTransition },
-                    exitTransition = { lemuroidNavigationExitTransition },
-                ) {
-                    composable(GameMenuRoute.HOME) {
-                        GameMenuHomeScreen(navController, gameMenuRequest, ::onResult)
-                    }
-                    composable(GameMenuRoute.SAVE) {
-                        GameMenuStatesScreen(
-                            viewModel(
-                                factory =
-                                    GameMenuStatesViewModel.Factory(
-                                        application,
-                                        gameMenuRequest,
-                                        statesManager,
-                                        false,
-                                        statesPreviewManager,
-                                    ),
-                            ),
-                            onStateClicked = {
-                                onResult { putExtra(GameMenuContract.RESULT_SAVE, it) }
-                            },
-                        )
-                    }
-                    composable(GameMenuRoute.LOAD) {
-                        GameMenuStatesScreen(
-                            viewModel(
-                                factory =
-                                    GameMenuStatesViewModel.Factory(
-                                        application,
-                                        gameMenuRequest,
-                                        statesManager,
-                                        true,
-                                        statesPreviewManager,
-                                    ),
-                            ),
-                            onStateClicked = {
-                                onResult { putExtra(GameMenuContract.RESULT_LOAD, it) }
-                            },
-                        )
-                    }
-                    composable(GameMenuRoute.LOOK) {
-                        LookPanel(listOf(Look.kind), Modifier.verticalScroll(rememberScrollState()).padding(16.dp))
-                    }
-                    composable(GameMenuRoute.OPTIONS) {
-                        GameMenuCoreOptionsScreen(
-                            viewModel(
-                                factory = GameMenuCoreOptionsViewModel.Factory(inputDeviceManager),
-                            ),
-                            gameMenuRequest,
-                        )
-                    }
+                if (advanced) {
+                    GameMenuAdvanced(
+                        request = gameMenuRequest,
+                        viewModel = viewModel(factory = GameMenuCoreOptionsViewModel.Factory(inputDeviceManager)),
+                        onResult = ::onResult,
+                    )
+                } else {
+                    GameMenuHome(
+                        request = gameMenuRequest,
+                        statesManager = statesManager,
+                        previews = statesPreviewManager,
+                        onAdvanced = { advanced = true },
+                        onResult = ::onResult,
+                    )
                 }
             }
         }
@@ -242,44 +159,4 @@ class GameMenuActivity : RetrogradeComponentActivity() {
 
     @dagger.Module
     abstract class Module
-}
-
-@Composable
-private fun GameMenuHeader(
-    title: String,
-    canGoBack: Boolean,
-    onBack: () -> Unit,
-    onClose: () -> Unit,
-) {
-    Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 8.dp, end = 8.dp)
-    ) {
-        AnimatedVisibility(
-            modifier = Modifier.align(Alignment.CenterStart),
-            visible = canGoBack,
-            label = "Back",
-            enter = fadeIn(),
-            exit = fadeOut(),
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
-            }
-        }
-        Text(
-            modifier = Modifier.align(Alignment.Center),
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        IconButton(
-            modifier = Modifier.align(Alignment.CenterEnd),
-            onClick = onClose
-        ) {
-            Icon(Icons.Filled.Close, stringResource(R.string.close))
-        }
-    }
 }

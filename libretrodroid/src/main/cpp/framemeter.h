@@ -34,6 +34,8 @@ public:
         int64_t spent = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - started).count();
         report(std::max<int64_t>(spent, 1), budget);
 
+        recentFrame += ((double) spent - recentFrame) / 16;
+
         // The first frames include the loading of the game.
         if (++seen <= WARM_UP_FRAMES) return;
         frames++;
@@ -41,6 +43,9 @@ public:
         worst = std::max(worst, spent);
         if (spent > budget * 2) stalls++;
     }
+
+    /** What the last frames took, in nanoseconds. */
+    double recent() const { return recentFrame; }
 
     /** Average and worst frame in milliseconds, long pauses, and frames counted. */
     std::vector<float> stats() const {
@@ -96,6 +101,7 @@ private:
     int64_t total = 0;
     int64_t worst = 0;
     int64_t stalls = 0;
+    double recentFrame = 0;
 
     int32_t thread = 0;
     void* session = nullptr;

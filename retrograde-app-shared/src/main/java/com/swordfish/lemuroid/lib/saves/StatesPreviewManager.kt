@@ -27,6 +27,16 @@ class StatesPreviewManager(
             ThumbnailUtils.extractThumbnail(bitmap, size, size)
         }
 
+    /** The whole picture, not cut to a square. */
+    suspend fun getFullPreviewForSlot(
+        game: Game,
+        coreID: CoreID,
+        index: Int,
+    ): Bitmap? =
+        withContext(Dispatchers.IO) {
+            BitmapFactory.decodeFile(getPreviewFile(getSlotScreenshotName(game, index), coreID.coreName).absolutePath)
+        }
+
     suspend fun setPreviewForSlot(
         game: Game,
         bitmap: Bitmap,
@@ -55,6 +65,6 @@ class StatesPreviewManager(
     ) = "${game.fileName}.slot${index + 1}.jpg"
 
     companion object {
-        val PREVIEW_SIZE_DP = 96f
+        val PREVIEW_SIZE_DP = 200f
     }
 }

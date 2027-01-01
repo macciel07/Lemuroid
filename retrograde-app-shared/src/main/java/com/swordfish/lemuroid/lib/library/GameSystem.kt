@@ -499,7 +499,8 @@ data class GameSystem(
                                 ),
                             defaultSettings =
                                 listOf(
-                                    CoreVariable("gambatte_gb_colorization", "internal"),
+                                    // The colors Nintendo itself chose for each game, and the palette below for the rest.
+                                    CoreVariable("gambatte_gb_colorization", "auto"),
                                     CoreVariable("gambatte_gb_internal_palette", "GB - Pocket"),
                                 ),
                             controllerConfigs =

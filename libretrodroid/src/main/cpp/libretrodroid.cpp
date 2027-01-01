@@ -507,6 +507,9 @@ bool LibretroDroid::step() {
 
         // If the application runs too slow it's better to just skip those frames.
         frames = std::min(requestedFrames, 2u);
+        // Two frames for one picture only pay off when the phone really has time for both.
+        bool heavyCore = Environment::getInstance().isUseHwAcceleration();
+        if (heavyCore && frameMeter && frameMeter->recent() > fpsSync->getFrameNanos() * 0.6) frames = 1;
         fpsSync->wait();
     }
 
@@ -691,7 +694,8 @@ void LibretroDroid::afterGameLoad() {
     audio = std::make_unique<Audio>(
         (int32_t) std::lround(inputSampleRate),
         system_av_info.timing.fps,
-        preferLowLatencyAudio
+        preferLowLatencyAudio,
+        Environment::getInstance().isUseHwAcceleration()
     );
 
     updateAudioSampleRateMultiplier();

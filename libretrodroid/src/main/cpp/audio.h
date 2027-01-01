@@ -32,13 +32,17 @@ private:
     struct AudioLatencySettings {
         unsigned bufferSizeInVideoFrames;
         bool useLowLatencyStream;
+        // Consoles that are hard to emulate miss a beat now and then. They start with sound in reserve, and when it
+        // runs low the sound slows down a little instead of breaking up.
+        bool patient = false;
     };
 
     const AudioLatencySettings DEFAULT_LATENCY_SETTINGS { 8, false };
     const AudioLatencySettings LOW_LATENCY_SETTINGS { 4, true };
+    const AudioLatencySettings PATIENT_LATENCY_SETTINGS { 16, false, true };
 
 public:
-    Audio(int32_t sampleRate, double refreshRate, bool preferLowLatencyAudio);
+    Audio(int32_t sampleRate, double refreshRate, bool preferLowLatencyAudio, bool heavyCore);
     ~Audio() override = default;
 
     void start();
@@ -61,7 +65,7 @@ private:
     double computeDynamicBufferConversionFactor(double dt);
     int32_t computeAudioBufferSize();
     bool initializeStream();
-    std::unique_ptr<Audio::AudioLatencySettings> findBestLatencySettings(bool preferLowLatencyAudio);
+    std::unique_ptr<Audio::AudioLatencySettings> findBestLatencySettings(bool preferLowLatencyAudio, bool heavyCore);
     double computeMaximumLatency() const;
 
 private:
@@ -69,6 +73,10 @@ private:
     const double ki = 0.00002;
     const double maxp = 0.003;
     const double maxi = 0.02;
+
+    // Below this part of the buffer the patient mode starts to slow down, down to [maxSlowdown] when it is empty.
+    const double lowReserve = 0.3;
+    const double maxSlowdown = 0.08;
 
     LinearResampler resampler;
     std::unique_ptr<oboe::FifoBuffer> fifoBuffer = nullptr;

@@ -3,6 +3,7 @@ package com.swordfish.lemuroid.app.mobile.feature.look
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
@@ -196,6 +197,10 @@ object Look {
     var colors by mutableStateOf(ColorProfile.BACKLIT)
         private set
 
+    /** How fast the console goes while fast forward is on. */
+    var fastSpeed by mutableIntStateOf(DEFAULT_SPEED)
+        private set
+
     val shell: ShellPalette get() = shellOf(kind)
 
     /** What the current console should really use. */
@@ -215,6 +220,15 @@ object Look {
                 ShellPalette.entries.firstOrNull { it.name == stored[keyOf(console)] } ?: console.defaultShell
             }
         colors = ColorProfile.entries.firstOrNull { it.name == stored[KEY_COLORS] } ?: ColorProfile.BACKLIT
+        fastSpeed = stored.getProperty(KEY_SPEED)?.toIntOrNull()?.coerceIn(2, MAX_SPEED) ?: DEFAULT_SPEED
+    }
+
+    fun chooseFastSpeed(
+        context: Context,
+        speed: Int,
+    ) {
+        fastSpeed = speed
+        store(context)
     }
 
     fun chooseShell(
@@ -239,6 +253,7 @@ object Look {
             val values = Properties()
             shells.forEach { (kind, shell) -> values[keyOf(kind)] = shell.name }
             values[KEY_COLORS] = colors.name
+            values[KEY_SPEED] = fastSpeed.toString()
             file(context).outputStream().use { values.store(it, null) }
         }
     }
@@ -248,7 +263,10 @@ object Look {
     // The first console keeps the key it had when it was the only one.
     private fun keyOf(kind: ConsoleKind) = if (kind == ConsoleKind.GBA) "shell" else "shell.${kind.name}"
 
+    const val MAX_SPEED = 4
+    private const val DEFAULT_SPEED = 3
     private const val KEY_COLORS = "colors"
+    private const val KEY_SPEED = "speed"
 }
 
 /** The same math the game picture goes through (ShaderManager::withColorProfile), for the samples in the panel. */

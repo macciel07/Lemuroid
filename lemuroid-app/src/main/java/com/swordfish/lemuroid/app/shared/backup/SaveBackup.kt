@@ -3,6 +3,7 @@ package com.swordfish.lemuroid.app.shared.backup
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -38,11 +39,57 @@ object SaveBackup {
 
     private const val PREFERENCES = "save_backup"
     private const val KEY_LAST = "last"
+    private const val KEY_COPY = "copy"
+    private const val KEY_COPY_LAST = "copy_last"
+    private const val KEY_COPY_FAILED = "copy_failed"
+
+    /** What the document picker suggests for the copy outside of the phone. */
+    const val COPY_NAME = "indigo-saves.zip"
 
     private val mutex = Mutex()
 
     fun lastBackupAt(context: Context): Long =
-        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getLong(KEY_LAST, 0L)
+        preferences(context).getLong(KEY_LAST, 0L)
+
+    /** State of the second copy, kept in a file the player chose, usually in Google Drive. */
+    data class Copy(
+        val lastAt: Long,
+        val failed: Boolean,
+    )
+
+    /** Null while there is no such copy. */
+    fun copy(context: Context): Copy? {
+        val stored = preferences(context)
+        if (!stored.contains(KEY_COPY)) return null
+        return Copy(stored.getLong(KEY_COPY_LAST, 0L), stored.getBoolean(KEY_COPY_FAILED, false))
+    }
+
+    /** Null stops making the copy. */
+    fun setCopyTarget(
+        context: Context,
+        target: Uri?,
+    ) {
+        val resolver = context.contentResolver
+        val access = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        preferences(context).getString(KEY_COPY, null)?.let { old ->
+            if (old != target?.toString()) {
+                runCatching { resolver.releasePersistableUriPermission(Uri.parse(old), access) }
+            }
+        }
+        // Without this the file stops being ours when the phone restarts.
+        target?.let { uri ->
+            runCatching { resolver.takePersistableUriPermission(uri, access) }
+                .onFailure { Timber.w(it, "The copy may stop working after a restart") }
+        }
+        preferences(context)
+            .edit()
+            .remove(KEY_COPY_LAST)
+            .remove(KEY_COPY_FAILED)
+            .apply { if (target == null) remove(KEY_COPY) else putString(KEY_COPY, target.toString()) }
+            .apply()
+    }
+
+    private fun preferences(context: Context) = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
     /** Writes today's backup if any save changed since the last one. Returns false only when it failed. */
     suspend fun run(
@@ -55,13 +102,13 @@ object SaveBackup {
                 runCatching {
                     val files = saveFiles(context)
                     val newest = files.values.maxOfOrNull { it.lastModified() } ?: return@runCatching
+                    val startedAt = System.currentTimeMillis()
+                    updateCopy(context, files, newest, force)
                     if (!force && newest <= lastBackupAt(context)) return@runCatching
 
-                    val startedAt = System.currentTimeMillis()
                     val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
                     write(context, "$PREFIX$day.zip", files)
-                    context
-                        .getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+                    preferences(context)
                         .edit()
                         .putLong(KEY_LAST, startedAt)
                         .apply()
@@ -69,6 +116,35 @@ object SaveBackup {
                 }.onFailure { Timber.e(it, "Could not back up saves") }.isSuccess
             }
         }
+
+    /** A failure here is only remembered: the copy on the phone matters more, and this one is tried again next time. */
+    private fun updateCopy(
+        context: Context,
+        files: Map<String, File>,
+        newest: Long,
+        force: Boolean,
+    ) {
+        val target = preferences(context).getString(KEY_COPY, null) ?: return
+        if (!force && newest <= preferences(context).getLong(KEY_COPY_LAST, 0L)) return
+        val startedAt = System.currentTimeMillis()
+        val result =
+            runCatching {
+                val prepared = File(context.cacheDir, "backup-copy.zip")
+                try {
+                    prepared.outputStream().use { zip(it, files) }
+                    val output = context.contentResolver.openOutputStream(Uri.parse(target), "wt")
+                    checkNotNull(output) { "The copy is not writable" }
+                        .use { stream -> prepared.inputStream().use { it.copyTo(stream) } }
+                } finally {
+                    prepared.delete()
+                }
+            }.onFailure { Timber.e(it, "Could not update the copy of the saves") }
+        preferences(context)
+            .edit()
+            .putBoolean(KEY_COPY_FAILED, result.isFailure)
+            .apply { if (result.isSuccess) putLong(KEY_COPY_LAST, startedAt) }
+            .apply()
+    }
 
     /** Puts back every save of [source]. What was here before is kept in a backup of its own. */
     suspend fun restore(

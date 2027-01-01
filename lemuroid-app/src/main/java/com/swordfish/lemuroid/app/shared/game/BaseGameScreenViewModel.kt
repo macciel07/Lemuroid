@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.Density
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.swordfish.lemuroid.app.mobile.feature.game.GameService
+import com.swordfish.lemuroid.app.mobile.feature.look.Look
 import com.swordfish.lemuroid.app.mobile.feature.settings.SettingsManager
 import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelInput
 import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelSaves
@@ -39,6 +40,7 @@ import com.swordfish.touchinput.radial.settings.TouchControllerSettingsManager
 import gg.padkit.inputevents.InputEvent
 import gg.padkit.inputstate.InputState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -273,7 +275,17 @@ class BaseGameScreenViewModel(
     fun toggleFastForward() {
         if (state.value.session != SessionState.Ready) return
         LibretroDroidSession.apply {
-            frameSpeed = if (frameSpeed == 1) FAST_FORWARD_SPEED else 1
+            frameSpeed = if (frameSpeed == 1) Look.fastSpeed else 1
+        }
+    }
+
+    /** What the menu offers instead of holding the key on the console. */
+    fun rewindALittle() {
+        viewModelScope.launch {
+            delay(MENU_CLOSING_MILLIS)
+            LibretroDroidSession.rewinding = true
+            delay(SHORT_REWIND_MILLIS)
+            LibretroDroidSession.rewinding = false
         }
     }
 
@@ -337,6 +349,7 @@ class BaseGameScreenViewModel(
     fun sendMotionEvent(event: MotionEvent): Boolean = inputs.sendMotionEvent(event)
 
     companion object {
-        const val FAST_FORWARD_SPEED = 3
+        private const val MENU_CLOSING_MILLIS = 250L
+        private const val SHORT_REWIND_MILLIS = 2500L
     }
 }

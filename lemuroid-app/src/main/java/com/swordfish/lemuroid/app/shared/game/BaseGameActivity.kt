@@ -394,6 +394,9 @@ abstract class BaseGameActivity : ImmersiveActivity() {
             if (data?.getBooleanExtra(GameMenuContract.RESULT_RESET, false) == true) {
                 baseGameScreenViewModel.reset()
             }
+            if (data?.getBooleanExtra(GameMenuContract.RESULT_REWIND, false) == true) {
+                baseGameScreenViewModel.rewindALittle()
+            }
             if (data?.hasExtra(GameMenuContract.RESULT_SAVE) == true) {
                 baseGameScreenViewModel.saveSlot(data.getIntExtra(GameMenuContract.RESULT_SAVE, 0))
             }
@@ -420,7 +423,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                         GameMenuContract.RESULT_ENABLE_FAST_FORWARD,
                         false,
                     )
-                LibretroDroidSession.frameSpeed = if (fastForwardEnabled) BaseGameScreenViewModel.FAST_FORWARD_SPEED else 1
+                LibretroDroidSession.frameSpeed = if (fastForwardEnabled) Look.fastSpeed else 1
             }
             if (data?.getBooleanExtra(GameMenuContract.RESULT_EDIT_TOUCH_CONTROLS, false) == true) {
                 baseGameScreenViewModel.showEditControls(true)
