@@ -20,7 +20,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -46,7 +45,7 @@ private val FALLBACK_PALETTE =
         Color(0xFF6C7BD9) to Color(0xFF1F2866),
     )
 
-/** Box art as a physical object: rounded box, lit spine on the left and a thin bright edge. */
+/** Box art as a physical object: rounded box with a thin bright edge. */
 @Composable
 fun GameCover(
     game: Game,
@@ -62,18 +61,6 @@ fun GameCover(
                 .clip(shape)
                 .drawWithContent {
                     drawContent()
-                    val spine = size.width * 0.07f
-                    drawRect(
-                        Brush.horizontalGradient(
-                            0f to Color.White.copy(alpha = 0.28f),
-                            0.55f to Color.White.copy(alpha = 0.05f),
-                            0.9f to Color.Black.copy(alpha = 0.28f),
-                            1f to Color.Transparent,
-                            startX = 0f,
-                            endX = spine,
-                        ),
-                        size = Size(spine, size.height),
-                    )
                     drawRoundRect(
                         Color.White.copy(alpha = 0.16f),
                         cornerRadius = CornerRadius(corner.toPx()),
