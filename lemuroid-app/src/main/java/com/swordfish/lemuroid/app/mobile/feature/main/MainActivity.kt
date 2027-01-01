@@ -8,11 +8,16 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
@@ -39,6 +44,9 @@ import com.swordfish.lemuroid.app.mobile.feature.editgame.EditGameScreen
 import com.swordfish.lemuroid.app.mobile.feature.editgame.EditGameViewModel
 import com.swordfish.lemuroid.app.mobile.feature.library.LibraryScreen
 import com.swordfish.lemuroid.app.mobile.feature.library.LibraryViewModel
+import com.swordfish.lemuroid.app.mobile.feature.gamepage.GamePage
+import com.swordfish.lemuroid.app.mobile.feature.gamepage.GamePageActions
+import com.swordfish.lemuroid.app.mobile.feature.look.ConsoleKind
 import com.swordfish.lemuroid.app.mobile.feature.look.Look
 import com.swordfish.lemuroid.app.shared.backup.SaveBackup
 import com.swordfish.lemuroid.app.mobile.feature.settings.advanced.AdvancedSettingsScreen
@@ -384,19 +392,37 @@ class MainActivity :
             }
         }
 
-        MainGameContextActions(
-            selectedGameState = selectedGameState,
-            shortcutSupported = gameInteractor.supportShortcuts(),
-            onGamePlay = onGameClick,
-            onGameRestart = { game: Game -> launchWhenIdle(game, gameInteractor::onGameRestart) },
-            onFavoriteToggle = { game: Game, isFavorite: Boolean ->
-                gameInteractor.onFavoriteToggle(game, isFavorite)
+        AnimatedContent(
+            targetState = selectedGameState.value,
+            contentKey = { it?.id },
+            transitionSpec = {
+                (fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 12 }) togetherWith fadeOut(tween(160))
             },
-            onCreateShortcut = { gameInteractor.onCreateShortcut(it) },
-            onEditGame = { game ->
-                navController.navigateToEditGame(game)
-            },
-        )
+            label = "game page",
+        ) { game ->
+            if (game != null) {
+                GamePage(
+                    game = game,
+                    actions =
+                        GamePageActions(
+                            onPlay = onGameClick,
+                            onRestart = { launchWhenIdle(it, gameInteractor::onGameRestart) },
+                            onFavoriteToggle = onGameFavoriteToggle,
+                            onCreateShortcut =
+                                { it: Game -> gameInteractor.onCreateShortcut(it) }
+                                    .takeIf { gameInteractor.supportShortcuts() },
+                            onEdit = { navController.navigateToEditGame(it) },
+                            games = {
+                                retrogradeDb
+                                    .gameDao()
+                                    .observeBySystems(ConsoleKind.entries.map { it.systemId.dbname })
+                                    .first()
+                            },
+                        ),
+                    onDismiss = { selectedGameState.value = null },
+                )
+            }
+        }
 
         if (infoDialogDisplayed.value) {
             val message =

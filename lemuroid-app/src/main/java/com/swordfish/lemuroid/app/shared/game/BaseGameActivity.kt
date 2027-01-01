@@ -161,6 +161,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         lifecycle.addObserver(baseGameScreenViewModel.tilt)
         lifecycle.addObserver(baseGameScreenViewModel.touchControls)
         lifecycle.addObserver(baseGameScreenViewModel.inputs)
+        lifecycle.addObserver(PlayTime.Counter(applicationContext, game))
         lifecycleScope.launch {
             baseGameScreenViewModel.state.first { it.session == SessionState.Initializing || it.session == SessionState.Ready }
             launch {
