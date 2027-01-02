@@ -12,6 +12,8 @@ Emulador pessoal de Game Boy, Game Boy Color, GBA, DS e 3DS para o Galaxy Z Fold
 - Biblioteca: `lemuroid-app/.../mobile/feature/library/`.
 - O nome interno dos pacotes continua `com.swordfish.lemuroid`, para facilitar trazer novidades do projeto original.
 
+Detalhes, decisões e próximos passos: [CLAUDE.md](CLAUDE.md).
+
 ## Compilação
 
 Cada push na `master` gera o APK no GitHub Actions e publica em Releases como `v0.1.N`.
