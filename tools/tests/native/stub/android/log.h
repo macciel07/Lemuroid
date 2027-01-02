@@ -1,0 +1,3 @@
+#pragma once
+enum{ANDROID_LOG_VERBOSE,ANDROID_LOG_DEBUG,ANDROID_LOG_INFO,ANDROID_LOG_WARN,ANDROID_LOG_ERROR};
+#define __android_log_print(...) 0
